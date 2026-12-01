@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 /**
  * A small dry-fly hook (eye, shank, bend, point, barb) for the end of a fly

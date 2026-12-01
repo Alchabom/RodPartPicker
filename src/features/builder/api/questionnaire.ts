@@ -1,7 +1,8 @@
 // The questionnaire's picks and reasons come from the API
 // (GET /api/questionnaire/recommend): api/app/questionnaire/rules/, one module per place.
 import { apiFetch } from '@/lib/api'
-import type { ComponentType, RecommendedPart } from '../types'
+import type { PartKind, RecommendedPart } from '../types'
+import { partId } from '../utils/partIds'
 
 export type Level = 'low' | 'medium' | 'high'
 export type Target = 'trout' | 'smallmouth' | 'predators'
@@ -35,7 +36,7 @@ export type Answers = CreekAnswers | RiverAnswers
 export type Place = Answers['place']
 
 interface RecommendationResponse {
-  parts: { component: ComponentType; partId: number; reason: string }[]
+  parts: { component: PartKind; partId: number; reason: string }[]
 }
 
 function toQuery(answers: Answers): Record<string, string> {
@@ -50,7 +51,7 @@ export async function getRecommendation(answers: Answers, signal?: AbortSignal):
   const data = await apiFetch<RecommendationResponse>(`/questionnaire/recommend?${query}`, { signal })
   return data.parts.map((part) => ({
     component: part.component,
-    partId: `${part.component}-${part.partId}`,
+    partId: partId(part.component, part.partId),
     reason: part.reason,
   }))
 }

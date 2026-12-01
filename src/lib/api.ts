@@ -1,10 +1,7 @@
-// Thin wrapper for calling our FastAPI API. In dev, Vite proxies /api to
-// http://localhost:3001 (see vite.config.ts), so paths stay relative.
+// fetch for the API under /api (Vite proxies it to the FastAPI server in dev)
 //
-// Auth: the API keeps the session in httpOnly cookies, which the browser
-// sends by itself. The access token lasts 15 minutes; when a request gets a
-// 401, we ask /auth/refresh for new cookies once and retry the request.
-// Diagrams of the flow: docs/auth/sessions.md.
+// The session lives in httpOnly cookies the browser sends itself. On a 401 the
+// request refreshes the session once and retries (docs/auth/sessions.md).
 
 /** A non-OK response. `detail` is the parsed JSON body (or null). */
 export class ApiError extends Error {

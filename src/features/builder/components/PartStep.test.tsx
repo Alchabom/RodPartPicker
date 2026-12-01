@@ -3,12 +3,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CompatibleParts } from '../api/compatibility'
-import { getComponentInfo } from '../api/components'
-import type { Brand, Build, ComponentType, Part } from '../types'
+import { getComponentInfo } from '../utils/components'
+import type { Brand, Build, PartKind, Part } from '../types'
 import { PartGroups } from './PartGroups'
 import { PartStep } from './PartStep'
 
-function part(component: ComponentType, dbId: number, name: string, extra: Partial<Part> = {}): Part {
+function part(component: PartKind, dbId: number, name: string, extra: Partial<Part> = {}): Part {
   return {
     id: `${component}-${dbId}`,
     dbId,
@@ -55,8 +55,8 @@ vi.mock('../hooks/useCatalog', () => ({
   useCatalog: () => ({
     getBrand: (id: string) => BRANDS[id],
     getPart: (id: string | undefined) => [ROD, ...PARTS].find((p) => p.id === id),
-    getBrandsFor: (c: ComponentType) => [...new Set(PARTS.filter((p) => p.component === c).map((p) => p.brandId))].map((id) => BRANDS[id]),
-    getParts: (c: ComponentType, brandId: string) => PARTS.filter((p) => p.component === c && (brandId === 'all' || p.brandId === brandId)),
+    getBrandsFor: (c: PartKind) => [...new Set(PARTS.filter((p) => p.component === c).map((p) => p.brandId))].map((id) => BRANDS[id]),
+    getParts: (c: PartKind, brandId: string) => PARTS.filter((p) => p.component === c && (brandId === 'all' || p.brandId === brandId)),
   }),
 }))
 
@@ -79,7 +79,7 @@ function Where() {
 }
 
 function renderStep(path: string) {
-  const type = path.split('?')[0].split('/')[2] as Exclude<ComponentType, 'rod'>
+  const type = path.split('?')[0].split('/')[2] as Exclude<PartKind, 'rod'>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>

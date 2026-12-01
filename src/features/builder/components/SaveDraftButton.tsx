@@ -3,21 +3,17 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Save } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@hooks/auth'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { buildKeys, createBuild, toBuildIn } from '../api/builds'
 import { useBuild } from '../hooks/useBuild'
 import { useCatalog } from '../hooks/useCatalog'
 import type { Build } from '../types'
+import { withoutParam } from '../utils/searchParams'
+import { loginPath } from '@utils/authPaths'
 
 const NEW_BUILD_NAME = 'Untitled build'
 // Signed out: sign in, then come back to /builder?save=1 to finish the save
-const SIGN_IN_TO_SAVE = '/login?next=%2Fbuilder%3Fsave%3D1'
-
-function withoutSave(params: URLSearchParams) {
-  const next = new URLSearchParams(params)
-  next.delete('save')
-  return next
-}
+const SIGN_IN_TO_SAVE = loginPath('/builder?save=1')
 
 // Draft mode only: saves the local draft as a new build in the user's account
 export function SaveDraftButton({ variant = 'primary' }: { variant?: 'primary' | 'secondary' }) {
@@ -46,7 +42,7 @@ export function SaveDraftButton({ variant = 'primary' }: { variant?: 'primary' |
   // Back from sign-in with ?save=1: finish the save the user asked for
   useEffect(() => {
     if (!wantsSave || status === 'loading') return
-    setSearchParams(withoutSave, { replace: true })
+    setSearchParams((params) => withoutParam(params, 'save'), { replace: true })
     if (status === 'anonymous' || isEmpty || started.current) return
     started.current = true
     save(build)

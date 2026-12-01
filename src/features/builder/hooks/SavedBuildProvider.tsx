@@ -2,22 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Outlet, useParams } from 'react-router'
 import { ApiError } from '@/lib/api'
-import { Button } from '@/components/ui/button'
+import { ErrorRetry } from '@components/shop'
 import { NotFound } from '@components/NotFound'
+import { parseId } from '@utils/parseId'
 import { BuilderSkeleton } from '../components/BuilderSkeleton'
-import { buildKeys, getBuild, toBuild, toBuildIn, updateBuild, type BuildInput, type SavedBuild } from '../api/builds'
-import type { Build, BuildNotes, ComponentType, RecommendedPart } from '../types'
+import { BUILD_NAME_MAX, buildKeys, getBuild, toBuild, toBuildIn, updateBuild, type BuildInput, type SavedBuild } from '../api/builds'
+import type { Build, BuildNotes, PartKind, RecommendedPart } from '../types'
 import { BuildContext } from './buildContext'
 import { useCatalog } from './useCatalog'
-import { without } from './without'
+import { without } from '../utils/without'
 
 const SAVE_DELAY_MS = 600
-const BUILD_ID = /^[1-9]\d*$/
 
-// Matches the API's BuildIn: 1–120 characters once trimmed
 const isValidName = (name: string) => {
   const trimmed = name.trim()
-  return trimmed.length >= 1 && trimmed.length <= 120
+  return trimmed.length >= 1 && trimmed.length <= BUILD_NAME_MAX
 }
 
 function BuildNotFound() {
@@ -29,7 +28,7 @@ function BuildNotFound() {
 export function SavedBuildProvider() {
   const { buildId = '' } = useParams()
   // Malformed ids never reach the API
-  if (!BUILD_ID.test(buildId)) return <BuildNotFound />
+  if (parseId(buildId) === null) return <BuildNotFound />
   // Keyed by id: a different build gets a fresh loader, so its seed starts empty
   return <SavedBuildLoader key={buildId} id={Number(buildId)} />
 }
@@ -65,12 +64,7 @@ function SavedBuildLoader({ id }: { id: number }) {
   // Another user's build is a 404 too, so it looks the same as a missing one
   if (error instanceof ApiError && error.status === 404) return <BuildNotFound />
   return (
-    <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-      <p className="text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
-      <Button className="mt-6" onClick={() => refetch()}>
-        Try again
-      </Button>
-    </div>
+    <ErrorRetry error={error} onRetry={() => refetch()} />
   )
 }
 
@@ -162,12 +156,12 @@ function SavedBuildEditor({ saved }: { saved: SavedBuild }) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [gone, saveStatus])
 
-  const selectPart = (component: ComponentType, partId: string) => {
+  const selectPart = (component: PartKind, partId: string) => {
     setBuild((prev) => ({ ...prev, [component]: partId }))
     setNotes((prev) => without(prev, component))
   }
 
-  const removePart = (component: ComponentType) => {
+  const removePart = (component: PartKind) => {
     setBuild((prev) => without(prev, component))
     setNotes((prev) => without(prev, component))
   }

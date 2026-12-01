@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import { UserIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@components/ui/button'
+import { Skeleton } from '@components/ui/skeleton'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@components/ui/dropdown-menu'
 import { useAuth } from '@hooks/auth'
+import { loginPath } from '@utils/authPaths'
 
 /** The navbar's account control: "Log in" when signed out, a menu when in. */
 export function UserMenu() {
@@ -25,7 +26,7 @@ export function UserMenu() {
     const here = location.pathname === '/login' ? '/' : location.pathname + location.search
     return (
       <Button asChild variant="link">
-        <Link to={`/login?next=${encodeURIComponent(here)}`}>Log in</Link>
+        <Link to={loginPath(here)}>Log in</Link>
       </Button>
     )
   }

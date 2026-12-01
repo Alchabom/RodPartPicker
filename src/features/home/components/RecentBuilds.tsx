@@ -1,8 +1,8 @@
-import { useEffect, useId } from 'react'
+import { useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { BuildCard, BuildCardSkeleton, EmptyState, Loading, SectionHeading } from '@components/shop'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { listPublished } from '@/lib/published'
 import { publishedKeys } from '@/lib/publishedKeys'
 
@@ -13,12 +13,9 @@ export function RecentBuilds() {
   const { data, error, isPending } = useQuery({
     queryKey: publishedKeys.list({ page: 1 }),
     queryFn: ({ signal }) => listPublished({ page: 1 }, signal),
+    // Optional section: on failure it's logged and hidden
+    meta: { errorMessage: 'Could not load recent builds' },
   })
-
-  // The section is optional: log the failure and let the page work without it.
-  useEffect(() => {
-    if (error) console.error('Could not load recent builds', error)
-  }, [error])
 
   if (error && !data) return null
 

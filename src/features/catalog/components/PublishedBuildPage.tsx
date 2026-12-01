@@ -1,23 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { NotFound } from '@components/NotFound'
-import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Button } from '@components/ui/button'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@components/ui/table'
 import { ApiError } from '@/lib/api'
 import { publishedKeys } from '@/lib/publishedKeys'
 import { formatApiDate } from '@utils/formatApiDate'
 import { formatPrice } from '@utils/formatPrice'
-import { getPublished, type Slot } from '@/lib/published'
-import { Loading, PageHeader, PartImage, ShareButton } from '@components/shop'
-import { Skeleton } from '@/components/ui/skeleton'
-
-const SLOTS: { slot: Slot; label: string }[] = [
-  { slot: 'rod', label: 'Rod' },
-  { slot: 'reel', label: 'Reel' },
-  { slot: 'line', label: 'Line' },
-  { slot: 'leader', label: 'Leader' },
-  { slot: 'tippet', label: 'Tippet' },
-]
+import { getPublished } from '@/lib/published'
+import { PART_KINDS, PART_LABELS } from '@/types/parts'
+import { parseId } from '@utils/parseId'
+import { BuyButton, ErrorRetry, Loading, PageHeader, PartImage, ShareButton } from '@components/shop'
+import { Skeleton } from '@components/ui/skeleton'
 
 // The page's shape (title, byline, rod and reel images, parts table) while it loads
 function PublishedBuildSkeleton() {
@@ -44,8 +38,6 @@ function PublishedBuildSkeleton() {
 
 const notFound = <NotFound message="Build not found" backTo="/rack" backLabel="Community Rack" />
 
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }
-
 export function PublishedBuildPage() {
   const { id: rawId } = useParams()
   const navigate = useNavigate()
@@ -56,15 +48,15 @@ export function PublishedBuildPage() {
     typeof from === 'string' && /^\/rack(\?|$)/.test(from)
       ? { to: from, label: 'Community Rack', onClick: () => navigate(-1) }
       : { to: '/rack', label: 'Community Rack' }
-  const valid = rawId !== undefined && /^[1-9]\d*$/.test(rawId)
-  const id = valid ? Number(rawId) : 0
+  const parsedId = parseId(rawId)
+  const id = parsedId ?? 0
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: publishedKeys.detail(id),
     queryFn: ({ signal }) => getPublished(id, signal),
-    enabled: valid,
+    enabled: parsedId !== null,
   })
 
-  if (!valid || (error instanceof ApiError && error.status === 404)) return notFound
+  if (parsedId === null || (error instanceof ApiError && error.status === 404)) return notFound
 
   if (!data && (!error || isFetching)) {
     return <PublishedBuildSkeleton />
@@ -72,12 +64,7 @@ export function PublishedBuildPage() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-        <p className="text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
-        <Button className="mt-6" onClick={() => refetch()}>
-          Try again
-        </Button>
-      </div>
+      <ErrorRetry error={error} onRetry={() => refetch()} />
     )
   }
 
@@ -86,13 +73,13 @@ export function PublishedBuildPage() {
       <PageHeader
         back={back}
         title={data.title}
-        description={`by ${data.author} · ${formatApiDate(data.publishedAt, DATE_OPTIONS)}`}
+        description={`by ${data.author} · ${formatApiDate(data.publishedAt)}`}
         actions={
           <>
             <Button asChild>
               <Link to={`/builder?copy=${id}`}>Open in Builder</Link>
             </Button>
-            <ShareButton path={`/rack/${data.id}`} title={data.title} size="default" />
+            <ShareButton path={`/rack/${data.id}`} title={data.title} size="md" />
           </>
         }
       />
@@ -100,7 +87,7 @@ export function PublishedBuildPage() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {(['rod', 'reel'] as const).map((slot) => {
           const part = data.parts[slot]
-          const label = slot === 'rod' ? 'Rod' : 'Reel'
+          const label = PART_LABELS[slot]
           return (
             <PartImage
               key={slot}
@@ -125,11 +112,11 @@ export function PublishedBuildPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {SLOTS.map(({ slot, label }) => {
-            const part = data.parts[slot]
+          {PART_KINDS.map((kind) => {
+            const part = data.parts[kind]
             return (
-              <TableRow key={slot}>
-                <TableCell className="font-medium">{label}</TableCell>
+              <TableRow key={kind}>
+                <TableCell className="font-medium">{PART_LABELS[kind]}</TableCell>
                 {part ? (
                   <>
                     <TableCell>
@@ -137,19 +124,7 @@ export function PublishedBuildPage() {
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{formatPrice(part.price)}</TableCell>
                     <TableCell>
-                      {part.purchaseUrl?.startsWith('https://') && (
-                        // The same Buy button as the builder's rig summary
-                        <Button asChild size="sm">
-                          <a
-                            href={part.purchaseUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Buy ${part.brand} ${part.name}`}
-                          >
-                            Buy
-                          </a>
-                        </Button>
-                      )}
+                      <BuyButton url={part.purchaseUrl} name={`${part.brand} ${part.name}`} />
                     </TableCell>
                   </>
                 ) : (

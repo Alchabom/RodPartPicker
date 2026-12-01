@@ -1,21 +1,20 @@
 // Saved builds live in the API (/api/builds). All routes require sign-in.
 import { apiFetch } from '@/lib/api'
-import type { Build, Catalog, ComponentType } from '../types'
+import { PART_KINDS } from '@/types/parts'
+import type { Build, Catalog } from '../types'
+import { PART_ID_FIELDS, buildPartIds, partId, type PartIdField } from '../utils/partIds'
 
-export interface SavedBuild {
+// The API's BuildIn: a name of 1 to BUILD_NAME_MAX characters once trimmed
+export const BUILD_NAME_MAX = 120
+
+export type BuildInput = { name: string } & Record<PartIdField, number | null>
+
+export interface SavedBuild extends BuildInput {
   id: number
-  name: string
-  rodId: number | null
-  reelId: number | null
-  flyLineId: number | null
-  leaderId: number | null
-  tippetId: number | null
   publishedId?: number | null
   createdAt: string
   updatedAt: string
 }
-
-export type BuildInput = Pick<SavedBuild, 'name' | 'rodId' | 'reelId' | 'flyLineId' | 'leaderId' | 'tippetId'>
 
 export const buildKeys = {
   all: ['builds'] as const,
@@ -23,16 +22,6 @@ export const buildKeys = {
   detail: (id: number) => ['builds', id] as const,
   published: (id: number) => ['builds', id, 'published'] as const,
 }
-
-const ID_FIELDS: Record<ComponentType, keyof BuildInput> = {
-  rod: 'rodId',
-  reel: 'reelId',
-  line: 'flyLineId',
-  leader: 'leaderId',
-  tippet: 'tippetId',
-}
-
-const COMPONENT_TYPES = Object.keys(ID_FIELDS) as ComponentType[]
 
 export function listBuilds(signal?: AbortSignal): Promise<SavedBuild[]> {
   return apiFetch<SavedBuild[]>('/builds', { signal })
@@ -57,26 +46,21 @@ export async function deleteBuild(id: number): Promise<void> {
 
 export function toBuild(saved: SavedBuild): Build {
   const build: Build = {}
-  for (const component of COMPONENT_TYPES) {
-    const id = saved[ID_FIELDS[component]]
-    if (id !== null) build[component] = `${component}-${id}`
+  for (const kind of PART_KINDS) {
+    const id = saved[PART_ID_FIELDS[kind]]
+    if (id !== null) build[kind] = partId(kind, id)
   }
   return build
 }
 
 export function toBuildIn(build: Build, name: string, getPart: Catalog['getPart']): BuildInput {
-  const input: BuildInput = {
+  const ids = buildPartIds(build, getPart)
+  return {
     name: name.trim(),
-    rodId: null,
-    reelId: null,
-    flyLineId: null,
-    leaderId: null,
-    tippetId: null,
+    rodId: ids.rodId ?? null,
+    reelId: ids.reelId ?? null,
+    flyLineId: ids.flyLineId ?? null,
+    leaderId: ids.leaderId ?? null,
+    tippetId: ids.tippetId ?? null,
   }
-  for (const component of COMPONENT_TYPES) {
-    const field = ID_FIELDS[component]
-    // Narrow to the id fields: `name` is the only non-id key of BuildInput
-    if (field !== 'name') input[field] = getPart(build[component])?.dbId ?? null
-  }
-  return input
 }

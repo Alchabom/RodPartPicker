@@ -1,32 +1,21 @@
 // Compatibility decisions come from the API (GET /api/compatibility/*), so the
 // rules live in one place: api/app/compatibility/rules.py.
 import { apiFetch } from '@/lib/api'
-import type { ComponentType } from '../types'
+import { PART_KINDS } from '@/types/parts'
+import type { PartKind } from '../types'
+import type { PartIdField } from '../utils/partIds'
 
-interface CompatiblePartsResponse {
-  rod: number[]
-  reel: number[]
-  line: number[]
-  leader: number[]
-  tippet: number[]
+interface CompatiblePartsResponse extends Record<PartKind, number[]> {
   recommendedLine: number[]
   heavierLine: number[]
-  notCompatible: Record<ComponentType, number[]>
+  notCompatible: Record<PartKind, number[]>
 }
 
 export interface CompatibleParts {
-  matches: Record<ComponentType, Set<number>>
+  matches: Record<PartKind, Set<number>>
   recommendedLines: Set<number>
   heavierLines: Set<number> // one weight up, for fast rods
-  notCompatible: Record<ComponentType, Set<number>> // empty until another part is picked
-}
-
-export interface BuildPartIds {
-  rodId?: number
-  reelId?: number
-  flyLineId?: number
-  leaderId?: number
-  tippetId?: number
+  notCompatible: Record<PartKind, Set<number>> // empty until another part is picked
 }
 
 export interface BuildWarning {
@@ -35,34 +24,25 @@ export interface BuildWarning {
 }
 
 export const compatibilityKeys = {
+  all: ['compatibility'] as const,
   check: (query: string) => ['compatibility', 'check', query] as const,
   parts: (query: string) => ['compatibility', 'parts', query] as const,
 }
 
 export async function fetchCompatibleParts(query: string, signal?: AbortSignal): Promise<CompatibleParts> {
   const data = await apiFetch<CompatiblePartsResponse>(`/compatibility/parts?${query}`, { signal })
+  const sets = (ids: Record<PartKind, number[]>) =>
+    Object.fromEntries(PART_KINDS.map((kind) => [kind, new Set(ids[kind])])) as Record<PartKind, Set<number>>
   return {
-    matches: {
-      rod: new Set(data.rod),
-      reel: new Set(data.reel),
-      line: new Set(data.line),
-      leader: new Set(data.leader),
-      tippet: new Set(data.tippet),
-    },
+    matches: sets(data),
     recommendedLines: new Set(data.recommendedLine),
     heavierLines: new Set(data.heavierLine),
-    notCompatible: {
-      rod: new Set(data.notCompatible.rod),
-      reel: new Set(data.notCompatible.reel),
-      line: new Set(data.notCompatible.line),
-      leader: new Set(data.notCompatible.leader),
-      tippet: new Set(data.notCompatible.tippet),
-    },
+    notCompatible: sets(data.notCompatible),
   }
 }
 
 // A plain string, so components can compare builds and use it as an effect dependency
-export function toBuildQuery(ids: BuildPartIds): string {
+export function toBuildQuery(ids: Partial<Record<PartIdField, number>>): string {
   const params = new URLSearchParams()
   for (const [name, id] of Object.entries(ids)) {
     if (id !== undefined) params.set(name, String(id))

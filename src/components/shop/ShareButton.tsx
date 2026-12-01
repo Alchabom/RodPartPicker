@@ -12,7 +12,7 @@ export function ShareButton({
 }: {
   path: string
   title: string
-  size?: 'sm' | 'default'
+  size?: 'sm' | 'md'
 }) {
   const [copied, setCopied] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
@@ -56,7 +56,7 @@ export function ShareButton({
   return (
     <Popover open={manualOpen} onOpenChange={setManualOpen}>
       <PopoverAnchor asChild>
-        <Button ref={buttonRef} variant="secondary" size={size === 'default' ? 'md' : size} onClick={handleClick}>
+        <Button ref={buttonRef} variant="secondary" size={size} onClick={handleClick}>
           <Share2 aria-hidden="true" />
           {copied ? 'Link copied' : 'Share'}
         </Button>

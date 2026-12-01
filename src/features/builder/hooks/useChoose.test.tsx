@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Build, ComponentType } from '../types'
+import type { Build, PartKind } from '../types'
 import { useChoose } from './useChoose'
 
 let build: Build
 const selectPart = vi.fn()
 vi.mock('./useBuild', () => ({ useBuild: () => ({ build, basePath: '/builder', selectPart }) }))
 
-function Harness({ type, partId }: { type: ComponentType; partId: string }) {
+function Harness({ type, partId }: { type: PartKind; partId: string }) {
   const choose = useChoose(type)
   return (
     <>
@@ -20,7 +20,7 @@ function Harness({ type, partId }: { type: ComponentType; partId: string }) {
 
 beforeEach(() => selectPart.mockClear())
 
-function choose(type: ComponentType, partId: string) {
+function choose(type: PartKind, partId: string) {
   render(
     <MemoryRouter initialEntries={[`/builder/${type}`]}>
       <Harness type={type} partId={partId} />

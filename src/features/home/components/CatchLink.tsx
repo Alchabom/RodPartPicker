@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 
 /** How long the catch plays before the builder opens. */
 export const CATCH_MS = 450
@@ -11,8 +11,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * The end of the home page's line: a hook hanging off the tippet beside
  * Start a build. A plain click swings the hook in to catch the button and lift
  * it, then opens the builder; modifier clicks and reduced motion skip straight
- * to the link. The hook hangs from a pivot 8px in and 16px above this box,
- * where the steps' line ends.
+ * to the link.
  */
 export function CatchLink() {
   const navigate = useNavigate()
@@ -46,11 +45,9 @@ export function CatchLink() {
         </Button>
       </span>
 
-      {/* The hook hangs on the last inch of tippet from a pivot 16px above
-          this box, where the steps' line ends. On the catch it swings in on
-          that pivot, over the button, catches its edge and lifts it. The sway
-          (on scroll) and the swing (on click) are on separate elements, so
-          their transforms don't fight */}
+      {/* The hook hangs from a pivot 8px in and 16px above this box, where the
+          steps' line ends. The sway (on scroll) and the swing (on click) are on
+          separate elements so their transforms don't fight */}
       <span
         data-testid="hook"
         aria-hidden="true"

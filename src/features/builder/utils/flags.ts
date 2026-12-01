@@ -1,9 +1,9 @@
 import type { BuildWarning } from '../api/compatibility'
-import type { ComponentType } from '../types'
+import type { PartKind } from '../types'
 
 /** Build warnings sorted by the part each one is about. */
 export interface BuildFlags {
-  byPart: Partial<Record<ComponentType, string[]>>
+  byPart: Partial<Record<PartKind, string[]>>
   buildWide: string[] // about the whole build (mixed water) or an unknown code
 }
 
@@ -11,7 +11,7 @@ export const NO_FLAGS: BuildFlags = { byPart: {}, buildWide: [] }
 
 // Each rule compares two parts; the warning flags the later one in rig order,
 // the part to change. Codes come from api/app/compatibility/rules.py
-const FLAGGED_PART: Record<string, ComponentType> = {
+const FLAGGED_PART: Record<string, PartKind> = {
   ROD_REEL_WEIGHT: 'reel',
   ROD_LINE_WEIGHT: 'line',
   REEL_LINE_WEIGHT: 'line',

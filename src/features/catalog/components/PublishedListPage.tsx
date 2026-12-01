@@ -1,11 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { publishedKeys } from '@/lib/publishedKeys'
 import { listPublished } from '@/lib/published'
 import { parseCatalogParams } from '../utils/params'
 import { CatalogFilters } from './CatalogFilters'
-import { BuildCard, BuildCardSkeleton, Loading, PageHeader } from '@components/shop'
+import { BuildCard, BuildCardSkeleton, ErrorRetry, Loading, PageHeader } from '@components/shop'
 
 export function PublishedListPage() {
   const [search, setSearch] = useSearchParams()
@@ -51,12 +51,7 @@ export function PublishedListPage() {
     )
   } else if (!data) {
     body = (
-      <div className="py-16 text-center">
-        <p className="text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
-        <Button className="mt-6" onClick={() => refetch()}>
-          Try again
-        </Button>
-      </div>
+      <ErrorRetry error={error} onRetry={() => refetch()} />
     )
   } else {
     body = (

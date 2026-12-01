@@ -1,9 +1,11 @@
 // Public published-builds routes (/api/published). No sign-in needed.
 import { apiFetch } from '@/lib/api'
-import type { CatalogParams } from '@/lib/publishedKeys'
+import type { PartKind } from '@/types/parts'
+
+// Filters and page for the Community Rack list
+export type CatalogParams = { page: number; weight?: number; maxPrice?: number }
 
 // Mirrors api/app/published/schemas.py (camelCase JSON)
-export type Slot = 'rod' | 'reel' | 'line' | 'leader' | 'tippet'
 
 export interface PublishedRod {
   brand: string
@@ -18,7 +20,7 @@ export interface PublishedPart {
   name: string
   price: number | null
   purchaseUrl: string | null
-  imageUrl?: string | null // rod and reel only
+  imageUrl: string | null
 }
 
 export interface PublishedSummary {
@@ -33,7 +35,7 @@ export interface PublishedSummary {
 export interface PublishedBuild extends PublishedSummary {
   writeup: string
   updatedAt: string
-  parts: Record<Slot, PublishedPart | null>
+  parts: Record<PartKind, PublishedPart | null>
 }
 
 export interface PublishedList {
