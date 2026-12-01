@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { FlyHook, PartImage } from '@components/shop'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { BuyButton, FlyHook, PartImage } from '@components/shop'
+import { Button } from '@components/ui/button'
+import { cn } from 'cn'
 import { formatPrice } from '@utils/formatPrice'
-import { COMPONENTS, getComponentInfo } from '../api/components'
+import { COMPONENTS, COMPONENT_INFO } from '../utils/components'
 import { useBuild } from '../hooks/useBuild'
 import { useBuildCheck } from '../hooks/useBuildCheck'
 import { useCatalog } from '../hooks/useCatalog'
+import { partFullName, rigTotal } from '../utils/format'
 import { nextStep } from '../utils/steps'
 import { BuildHeader } from './BuildHeader'
 import { BuildSteps } from './BuildSteps'
@@ -31,17 +32,17 @@ export function RigSummary() {
   const [questionnaireOpen, setQuestionnaireOpen] = useState(false)
 
   const parts = COMPONENTS.map((component) => ({ component, part: getPart(build[component.type]) }))
-  const pickedCount = parts.filter((p) => p.part).length
   // Parts the catalog no longer has count as empty, for picking and for Continue
-  const livePicks = Object.fromEntries(parts.filter((p) => p.part).map((p) => [p.component.type, p.part!.id]))
+  const livePicks = Object.fromEntries(parts.flatMap(({ component, part }) => (part ? [[component.type, part.id]] : [])))
+  const pickedCount = Object.keys(livePicks).length
   const hasFlags = Object.keys(flags.byPart).length > 0 || flags.buildWide.length > 0
   const complete = pickedCount === COMPONENTS.length && !hasFlags
   const next = nextStep(livePicks, 'tippet')
-  const nextInfo = next === 'summary' ? undefined : getComponentInfo(next)
-  const total = parts.reduce((sum, { part }) => sum + (part?.price ?? 0), 0)
+  const nextInfo = next === 'summary' ? undefined : COMPONENT_INFO[next]
+  const total = rigTotal(build, getPart)
   const rod = parts[0].part
 
-  const heading = complete ? 'Your rig is ready' : hasFlags ? 'Almost there' : `${pickedCount} of 5 picked`
+  const heading = complete ? 'Your rig is ready' : hasFlags ? 'Almost there' : `${pickedCount} of ${COMPONENTS.length} picked`
   const messages = [...COMPONENTS.flatMap((c) => flags.byPart[c.type] ?? []), ...flags.buildWide]
 
   return (
@@ -53,7 +54,7 @@ export function RigSummary() {
       <h1 className="mt-8 text-[28px] font-medium text-olive">{heading}</h1>
       {complete && rod && (
         <p className="mt-1 text-ink-2">
-          Five parts, matched to your {rod.specs['Line Wt']} {[getBrand(rod.brandId)?.name, rod.name].filter(Boolean).join(' ')}.
+          Five parts, matched to your {rod.specs['Line Wt']} {partFullName(rod, getBrand)}.
         </p>
       )}
       {failed && <p className="mt-1 text-sm text-ink-2">Couldn't check the rig</p>}
@@ -79,7 +80,7 @@ export function RigSummary() {
         </div>
       )}
 
-      {/* The rig down its line, as on the home page: a guide ring per part */}
+      {/* The rig down its line: a guide ring per part */}
       <ol aria-label="Your rig" className="relative mt-8 mb-16">
         {parts.map(({ component, part }, i) => {
           const label = component.label.toLowerCase()
@@ -117,7 +118,7 @@ export function RigSummary() {
                   <PartImage src={part.imageUrl} alt="" label={component.label} className="h-14 w-24 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-ink-3">{component.label}</p>
-                    <p className="font-medium text-ink">{[getBrand(part.brandId)?.name, part.name].join(' ')}</p>
+                    <p className="font-medium text-ink">{partFullName(part, getBrand)}</p>
                     <p className="text-sm text-ink-2">
                       {notes[component.type] ?? component.specColumns.slice(0, 2).map((c) => part.specs[c]).filter(Boolean).join(' · ')}
                     </p>
@@ -135,19 +136,7 @@ export function RigSummary() {
                   <div className="flex shrink-0 flex-col items-end gap-1 text-sm">
                     <span className="tabular-nums">{formatPrice(part.price)}</span>
                     <div className="flex items-center gap-3">
-                      {/* The same Buy button as the Community Rack's build page */}
-                      {part.purchaseUrl?.startsWith('https://') && (
-                        <Button asChild size="sm">
-                          <a
-                            href={part.purchaseUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Buy ${[getBrand(part.brandId)?.name, part.name].join(' ')}`}
-                          >
-                            Buy
-                          </a>
-                        </Button>
-                      )}
+                      <BuyButton url={part.purchaseUrl} name={partFullName(part, getBrand)} />
                       <Link to={step} aria-label={`Change ${label}`} className="text-ink-2 underline underline-offset-4">
                         Change
                       </Link>

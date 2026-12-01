@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { useBuild } from '../hooks/useBuild'
-import type { Brand, ComponentType } from '../types'
+import type { Brand, PartKind } from '../types'
 import { BrandRail } from './BrandRail'
 import { BuildHeader } from './BuildHeader'
 import { QuestionnaireDialog } from './QuestionnaireDialog'
 import { RigColumn } from './RigColumn'
 
 interface StepLayoutProps {
-  current: ComponentType
+  current: PartKind
   title: string
   subtitle?: ReactNode // under the title: what the step is matched to, or why it opened
   brands: Brand[]

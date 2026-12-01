@@ -5,7 +5,9 @@ import { useAuth, type User } from '@hooks/auth'
 import { updateDisplayName } from '../api/auth'
 
 // Same rule as the API's DisplayNameIn, checked here first to save a request
-const NAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/
+// Matches the API's DisplayNameIn
+const NAME_MAX = 30
+const NAME_PATTERN = new RegExp(`^[A-Za-z0-9_]{3,${NAME_MAX}}$`)
 
 type Props = {
   /** Pre-filled value; the form can't submit until the input differs from it. */
@@ -56,7 +58,7 @@ export function DisplayNameForm({ initialName = '', submitLabel, onSaved }: Prop
         <input
           id="display-name"
           autoComplete="nickname"
-          maxLength={30}
+          maxLength={NAME_MAX}
           required
           autoFocus
           value={name}

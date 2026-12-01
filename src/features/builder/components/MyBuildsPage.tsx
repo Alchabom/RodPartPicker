@@ -11,10 +11,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Loading, PageHeader, ShareButton } from '@components/shop'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+} from '@components/ui/alert-dialog'
+import { ErrorRetry, Loading, PageHeader, ShareButton } from '@components/shop'
+import { Button } from '@components/ui/button'
+import { Skeleton } from '@components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -22,12 +22,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
+} from '@components/ui/table'
 import { buildKeys, deleteBuild, listBuilds, toBuild, type SavedBuild } from '../api/builds'
-import { COMPONENTS } from '../api/components'
+import { COMPONENTS } from '../utils/components'
 import { useCatalog } from '../hooks/useCatalog'
 import { formatApiDate } from '@utils/formatApiDate'
 import { formatPrice } from '@utils/formatPrice'
+import { rigTotal } from '../utils/format'
 
 const formatEdited = (updatedAt: string) =>
   formatApiDate(updatedAt, { dateStyle: 'medium', timeStyle: 'short' })
@@ -121,20 +122,14 @@ export function MyBuildsPage() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-        <p className="text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
-        <Button className="mt-6" onClick={() => refetch()}>
-          Try again
-        </Button>
-      </div>
+      <ErrorRetry error={error} onRetry={() => refetch()} />
     )
   }
 
   const rows = data.map((saved: SavedBuild) => {
     const build = toBuild(saved)
-    const parts = COMPONENTS.map((c) => getPart(build[c.type])).filter((p) => p !== undefined)
-    const total = parts.reduce((sum, p) => sum + (p.price ?? 0), 0)
-    return { saved, count: parts.length, total }
+    const count = COMPONENTS.filter((c) => getPart(build[c.type])).length
+    return { saved, count, total: rigTotal(build, getPart) }
   })
 
   return (

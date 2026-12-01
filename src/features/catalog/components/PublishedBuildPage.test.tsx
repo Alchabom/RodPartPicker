@@ -63,8 +63,8 @@ describe('PublishedBuildPage', () => {
       updatedAt: '2026-01-01T00:00:00Z',
       parts: {
         rod: null,
-        reel: { id: 1, brand: 'Lamson', name: 'Liquid S', price: 159, purchaseUrl: 'https://shop.example/reel' },
-        line: { id: 2, brand: 'RIO', name: 'Elite Gold', price: 129, purchaseUrl: null },
+        reel: { id: 1, brand: 'Lamson', name: 'Liquid S', price: 159, purchaseUrl: 'https://shop.example/reel', imageUrl: null },
+        line: { id: 2, brand: 'RIO', name: 'Elite Gold', price: 129, purchaseUrl: null, imageUrl: null },
         leader: null,
         tippet: null,
       },

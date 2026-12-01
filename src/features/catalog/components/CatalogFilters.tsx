@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CatalogParams } from '@/lib/publishedKeys'
+import type { CatalogParams } from '@/lib/published'
 
 interface CatalogFiltersProps {
   params: CatalogParams

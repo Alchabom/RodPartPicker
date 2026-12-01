@@ -1,8 +1,9 @@
 // Loads the parts catalog from the API (GET /api/parts/:category)
 // and maps each row into the UI's Part shape.
 import { apiFetch } from '@/lib/api'
-import type { Brand, Catalog, ComponentType, Part } from '../types'
+import { ALL_BRANDS, type Brand, type Catalog, type PartKind, type Part } from '../types'
 import { NONE, WATER_LABELS, capitalize, formatLength, type Water } from '../utils/format'
+import { partId } from '../utils/partIds'
 
 // Row shapes returned by api/app/parts/schemas.py
 interface RodRow {
@@ -82,11 +83,11 @@ function orNone(value: number | string | null): string {
 }
 
 function basePart(
-  component: ComponentType,
+  component: PartKind,
   row: { id: number; brand: string; model: string; price: number | null; purchaseUrl: string | null; imageUrl?: string | null },
 ) {
   return {
-    id: `${component}-${row.id}`,
+    id: partId(component, row.id),
     dbId: row.id,
     component,
     brandId: slugify(row.brand),
@@ -157,7 +158,7 @@ function toTippet(row: TippetRow): Part {
   }
 }
 
-export const catalogKey = ['catalog'] as const
+export const catalogKeys = { all: ['catalog'] as const }
 
 export async function fetchCatalog(signal?: AbortSignal): Promise<Catalog> {
   const [rods, reels, lines, leaders, tippets] = await Promise.all([
@@ -191,6 +192,6 @@ function createCatalog(brands: Brand[], parts: Part[]): Catalog {
         .flatMap((id) => brandsById.get(id) ?? [])
         .sort((a, b) => a.name.localeCompare(b.name)),
     getParts: (component, brandId) =>
-      parts.filter((p) => p.component === component && (brandId === 'all' || p.brandId === brandId)),
+      parts.filter((p) => p.component === component && (brandId === ALL_BRANDS || p.brandId === brandId)),
   }
 }

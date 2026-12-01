@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@components/ui/button'
 import { ApiError } from '@/lib/api'
 import { useAuth } from '@hooks/auth'
+import { loginPath } from '@utils/authPaths'
 import { requestCode, verifyCode } from '../api/auth'
 import { safeNext } from '../utils/safeNext'
 import { PageHeader } from '@components/shop'
@@ -91,8 +92,7 @@ export function LoginPage() {
       setSignedInHere(true)
       setUser(user)
       // New accounts pick a display name first, then continue to `next`
-      const welcome = `/welcome?next=${encodeURIComponent(next)}`
-      navigate(user.displayName === null ? welcome : next, { replace: true })
+      navigate(user.displayName === null ? loginPath(next, '/welcome') : next, { replace: true })
     } catch (e) {
       setError(errorMessage(e, 'Something went wrong, try again'))
     } finally {

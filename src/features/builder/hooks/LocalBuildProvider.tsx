@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
-import { getComponentInfo } from '../api/components'
-import type { Build, BuildNotes, ComponentType, RecommendedPart } from '../types'
+import { getComponentInfo } from '../utils/components'
+import type { Build, BuildNotes, PartKind, RecommendedPart } from '../types'
 import { BuildContext } from './buildContext'
-import { DRAFT_CHANGE_EVENT, DRAFT_KEY as STORAGE_KEY } from '../utils/draftStorage'
-import { without } from './without'
-
-// Kept apart from the build, so builds saved before notes existed still load
-const NOTES_KEY = 'rpp:notes:v1'
+import { DRAFT_CHANGE_EVENT, DRAFT_KEY as STORAGE_KEY, NOTES_KEY } from '../utils/draftStorage'
+import { without } from '../utils/without'
 
 function readStorage(key: string): object {
   try {
@@ -28,8 +25,7 @@ function writeStorage(key: string, value: object) {
   if (key === STORAGE_KEY) window.dispatchEvent(new Event(DRAFT_CHANGE_EVENT))
 }
 
-// Keep only well-formed entries. Ids that no longer exist in the catalog
-// (which loads later, from the API) simply resolve to no part when read.
+// Keep only well-formed entries; ids missing from the catalog resolve to no part
 function loadBuild(): Build {
   const build: Build = {}
   for (const [component, partId] of Object.entries(readStorage(STORAGE_KEY))) {
@@ -69,12 +65,12 @@ export function LocalBuildProvider() {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  const selectPart = (component: ComponentType, partId: string) => {
+  const selectPart = (component: PartKind, partId: string) => {
     setBuild((prev) => ({ ...prev, [component]: partId }))
     setNotes((prev) => without(prev, component))
   }
 
-  const removePart = (component: ComponentType) => {
+  const removePart = (component: PartKind) => {
     setBuild((prev) => without(prev, component))
     setNotes((prev) => without(prev, component))
   }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { PageSkeleton } from '@components/shop'
 import { useAuth } from '@hooks/auth'
+import { loginPath } from '@utils/authPaths'
 
 /**
  * Show `children` only to a signed-in user who has a display name.
@@ -14,12 +15,12 @@ import { useAuth } from '@hooks/auth'
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { status, user } = useAuth()
   const location = useLocation()
-  const here = encodeURIComponent(location.pathname + location.search)
+  const here = location.pathname + location.search
 
   if (status === 'loading') return <PageSkeleton />
-  if (status === 'anonymous') return <Navigate to={`/login?next=${here}`} replace />
+  if (status === 'anonymous') return <Navigate to={loginPath(here)} replace />
   if (user?.displayName === null && location.pathname !== '/welcome') {
-    return <Navigate to={`/welcome?next=${here}`} replace />
+    return <Navigate to={loginPath(here, '/welcome')} replace />
   }
   return children
 }

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { BuilderLayout } from './BuilderLayout'
 
 vi.mock('../api/parts', () => ({
-  catalogKey: ['catalog'],
+  catalogKeys: { all: ['catalog'] },
   fetchCatalog: vi.fn(() => new Promise(() => {})),
 }))
 

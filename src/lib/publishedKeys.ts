@@ -1,6 +1,6 @@
-// Query keys for the public published-builds catalog. They live in lib/ because
-// both the catalog and the builder (which invalidates them) use them.
-export type CatalogParams = { page: number; weight?: number; maxPrice?: number }
+// Query keys for the public published builds, shared by the catalog and the
+// builder (which invalidates them after publishing)
+import type { CatalogParams } from '@/lib/published'
 
 export const publishedKeys = {
   all: ['published'] as const,

@@ -2,10 +2,10 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
-import path from 'path'
 import { fileURLToPath } from 'node:url'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+// Keep in sync with compilerOptions.paths in tsconfig.app.json
+const srcDir = (dir = '') => fileURLToPath(new URL(`./src/${dir}`, import.meta.url))
 
 export default defineConfig({
   plugins: [
@@ -15,13 +15,12 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@components': path.resolve(__dirname, './src/components'),
-      '@features': path.resolve(__dirname, './src/features'),
-      '@hooks': path.resolve(__dirname, './src/hooks'),
-      '@styles': path.resolve(__dirname, './src/styles'),
-      '@utils': path.resolve(__dirname, './src/utils'),
-      '@types': path.resolve(__dirname, './src/types'),
+      '@': srcDir(),
+      '@components': srcDir('components'),
+      '@features': srcDir('features'),
+      '@hooks': srcDir('hooks'),
+      '@styles': srcDir('styles'),
+      '@utils': srcDir('utils'),
     },
   },
   test: {

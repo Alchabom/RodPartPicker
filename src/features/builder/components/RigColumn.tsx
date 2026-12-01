@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Check, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from '@components/ui/button'
+import { cn } from 'cn'
 import { formatPrice } from '@utils/formatPrice'
-import { COMPONENTS } from '../api/components'
+import { COMPONENTS, COMPONENT_INFO } from '../utils/components'
 import { useBuild } from '../hooks/useBuild'
 import { useBuildCheck } from '../hooks/useBuildCheck'
 import { useCatalog } from '../hooks/useCatalog'
-import type { ComponentType } from '../types'
+import type { PartKind } from '../types'
+import { NONE, partFullName, rigTotal } from '../utils/format'
 import { nextAction } from '../utils/steps'
 
 /**
@@ -17,35 +18,35 @@ import { nextAction } from '../utils/steps'
  * screens it folds into a row of step links and a Next bar along the bottom.
  * Every step but the rod waits for a rod, since everything is matched to it.
  */
-export function RigColumn({ current }: { current: ComponentType }) {
+export function RigColumn({ current }: { current: PartKind }) {
   const { build, basePath, removePart } = useBuild()
   const { getPart, getBrand } = useCatalog()
   const { flags } = useBuildCheck()
   const navigate = useNavigate()
-  const links = useRef<Partial<Record<ComponentType, HTMLAnchorElement | null>>>({})
+  const links = useRef<Partial<Record<PartKind, HTMLAnchorElement | null>>>({})
 
   const hasRod = getPart(build.rod) !== undefined
-  const fullName = (type: ComponentType) => {
+  const fullName = (type: PartKind) => {
     const part = getPart(build[type])
-    return part ? [getBrand(part.brandId)?.name, part.name].filter(Boolean).join(' ') : undefined
+    return part ? partFullName(part, getBrand) : undefined
   }
-  const total = COMPONENTS.reduce((sum, { type }) => sum + (getPart(build[type])?.price ?? 0), 0)
+  const total = rigTotal(build, getPart)
   const next = nextAction(build, current, getPart)
   const goNext = () => next && navigate(next.target === 'summary' ? basePath : `${basePath}/${next.target}`)
 
   // Announce a pick on this step, but not what was already there on arrival
+  // (derived during render when the pick changes, no effect)
   const [announcement, setAnnouncement] = useState('')
   const picked = build[current]
-  const seen = useRef(picked)
-  const currentLabel = COMPONENTS.find((c) => c.type === current)!.label
-  const pickedName = fullName(current)
-  useEffect(() => {
-    if (seen.current === picked) return
-    seen.current = picked
-    setAnnouncement(pickedName ? `${currentLabel}: ${pickedName}` : `${currentLabel} removed`)
-  }, [picked, pickedName, currentLabel])
+  const [seen, setSeen] = useState(picked)
+  if (seen !== picked) {
+    setSeen(picked)
+    const label = COMPONENT_INFO[current].label
+    const pickedName = fullName(current)
+    setAnnouncement(pickedName ? `${label}: ${pickedName}` : `${label} removed`)
+  }
 
-  const remove = (type: ComponentType) => {
+  const remove = (type: PartKind) => {
     removePart(type)
     links.current[type]?.focus()
   }
@@ -65,7 +66,7 @@ export function RigColumn({ current }: { current: ComponentType }) {
                   <span className={cn('text-xs', type === current ? 'font-medium text-ink' : 'text-ink-2')}>{label}</span>
                   {/* Long names are cut off in the narrow column; hovering shows the whole name */}
                   <span title={name} className={cn('block truncate text-sm', name ? 'text-ink' : 'text-ink-3')}>
-                    {name ?? '—'}
+                    {name ?? NONE}
                     {flagged && <span className="ml-1 text-negative">(doesn't fit)</span>}
                   </span>
                 </>

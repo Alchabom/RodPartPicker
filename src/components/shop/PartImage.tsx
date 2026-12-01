@@ -1,13 +1,15 @@
 import { useState } from 'react'
+import { cn } from 'cn'
+import type { PartLabel } from '@/types/parts'
 
 interface PartImageProps {
   src: string | null
   alt: string
-  label: 'Rod' | 'Reel' | 'Line' | 'Leader' | 'Tippet'
+  label: PartLabel
   className?: string
 }
 
-export function PartImage({ src, alt, label, className = '' }: PartImageProps) {
+export function PartImage({ src, alt, label, className }: PartImageProps) {
   const [failed, setFailed] = useState(false)
   const [prevSrc, setPrevSrc] = useState(src)
   // Reset the failure flag when the image changes (derived state, no effect)
@@ -21,7 +23,7 @@ export function PartImage({ src, alt, label, className = '' }: PartImageProps) {
       <div
         role="img"
         aria-label={label}
-        className={`flex items-center justify-center rounded-md border border-dashed border-hairline text-sm text-ink-3 ${className}`}
+        className={cn('flex items-center justify-center rounded-md border border-dashed border-hairline text-sm text-ink-3', className)}
       >
         {label}
       </div>
@@ -37,7 +39,7 @@ export function PartImage({ src, alt, label, className = '' }: PartImageProps) {
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className={`rounded-md bg-white object-contain ${className}`}
+      className={cn('rounded-md bg-white object-contain', className)}
     />
   )
 }

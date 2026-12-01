@@ -1,20 +1,21 @@
 import { useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router'
 import { NotFound } from '@components/NotFound'
-import { getComponentInfo } from '../api/components'
+import { getComponentInfo } from '../utils/components'
 import { useBuild } from '../hooks/useBuild'
 import { useCatalog } from '../hooks/useCatalog'
-import type { ComponentType } from '../types'
+import type { PartKind } from '../types'
 import { PartStep } from './PartStep'
 import { RigSummary } from './RigSummary'
 import { RodStep } from './RodStep'
+import { ALL_BRANDS } from '../types'
 
 /**
  * A guided-builder step, by part. Every step but the rod waits for a rod,
  * since everything is matched to it: without one it sends you to the rod step,
  * which says why.
  */
-export function StepPage({ type }: { type: ComponentType }) {
+export function StepPage({ type }: { type: PartKind }) {
   const { build, basePath } = useBuild()
   const { getPart } = useCatalog()
   if (type === 'rod') return <RodStep />
@@ -46,6 +47,6 @@ export function StepRedirect() {
   const { component, brand } = useParams<{ component: string; brand: string }>()
   const info = getComponentInfo(component)
   if (!info) return <NotFound message="We couldn't find that part of the builder." backTo={basePath} backLabel="Back to your build" />
-  const search = brand && brand !== 'all' ? `?brand=${encodeURIComponent(brand)}` : ''
+  const search = brand && brand !== ALL_BRANDS ? `?brand=${encodeURIComponent(brand)}` : ''
   return <Navigate to={`${basePath}/${info.type}${search}`} replace />
 }

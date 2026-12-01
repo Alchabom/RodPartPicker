@@ -1,4 +1,4 @@
-import type { CatalogParams } from '@/lib/publishedKeys'
+import type { CatalogParams } from '@/lib/published'
 
 // Bad or missing values mean "no filter" (or page 1), never an error
 export function parseCatalogParams(search: URLSearchParams): CatalogParams {

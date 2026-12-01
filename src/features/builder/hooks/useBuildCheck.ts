@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { checkBuild, compatibilityKeys } from '../api/compatibility'
 import { NO_FLAGS, flagsFromWarnings, type BuildFlags } from '../utils/flags'
@@ -19,11 +18,8 @@ export function useBuildCheck(): { flags: BuildFlags; failed: boolean } {
     queryKey: compatibilityKeys.check(query),
     queryFn: ({ signal }) => checkBuild(query, signal),
     enabled,
+    meta: { errorMessage: 'Could not check the build' },
   })
-
-  useEffect(() => {
-    if (error) console.error('Could not check the build', error)
-  }, [error])
 
   if (!enabled || !data) return { flags: NO_FLAGS, failed: enabled && error !== null }
   return { flags: flagsFromWarnings(data), failed: false }

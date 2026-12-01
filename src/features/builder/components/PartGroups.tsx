@@ -1,14 +1,14 @@
 import { useId, useState, type CSSProperties } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { Badge } from '@components/ui/badge'
+import { Button } from '@components/ui/button'
+import { Skeleton } from '@components/ui/skeleton'
+import { cn } from 'cn'
 import { formatPrice } from '@utils/formatPrice'
 import type { CompatibleParts } from '../api/compatibility'
 import { useCatalog } from '../hooks/useCatalog'
-import type { ComponentInfo, ComponentType, Part } from '../types'
-import { NONE } from '../utils/format'
+import type { ComponentInfo, PartKind, Part } from '../types'
+import { NONE, partFullName } from '../utils/format'
 import { PartPhotoButton } from './PartPhotoButton'
 
 export type FitStatus = 'off' | 'loading' | 'error' | 'ready'
@@ -23,7 +23,7 @@ interface PartGroupsProps {
 }
 
 // The specs each step's rows show in columns, in the space beside the name
-const ROW_SPECS: Record<ComponentType, string[]> = {
+const ROW_SPECS: Record<PartKind, string[]> = {
   rod: ['Length', 'Line Wt', 'Action'],
   reel: ['Line Wt', 'Water'],
   line: ['Line Wt', 'Type', 'Head (gr)'],
@@ -78,7 +78,7 @@ export function PartGroups({ component, parts, compatible, status, selectedId, o
   const columns = ROW_SPECS[component.type]
   const row = (part: Part) => {
     const brand = getBrand(part.brandId)?.name
-    const fullName = [brand, part.name].filter(Boolean).join(' ')
+    const fullName = partFullName(part, getBrand)
     const best = component.type === 'line' && compatible?.recommendedLines.has(part.dbId)
     const selected = part.id === selectedId
     return (
@@ -171,7 +171,7 @@ export function PartGroups({ component, parts, compatible, status, selectedId, o
   const heavier = component.type === 'line' ? compatible.heavierLines : new Set<number>()
   const misfits = parts.filter((p) => notCompatible.has(p.dbId))
   const heavierParts = parts.filter((p) => heavier.has(p.dbId)).sort(byPrice)
-  // Anything the API neither matched nor ruled out stays with the fits, as before
+  // Anything the API neither matched nor ruled out stays with the fits
   const fits = parts.filter((p) => !notCompatible.has(p.dbId) && !heavier.has(p.dbId))
 
   const heading = (text: string, count: number) => (
