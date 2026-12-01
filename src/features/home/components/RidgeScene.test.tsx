@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { CAST_ROUTE } from '../utils/castGeometry'
 import { RidgeScene } from './RidgeScene'
 
 const drawPath = (container: HTMLElement) => container.querySelector('mask path') as SVGPathElement
@@ -19,9 +20,9 @@ describe('RidgeScene', () => {
     expect(drawPath(container).getAttribute('class') ?? '').not.toContain('animate-cast')
   })
 
-  it('hides the rod and its guides below lg too', () => {
+  it('hides the rod, its guides and the angler in the boat below lg too', () => {
     render(<RidgeScene />)
-    for (const id of ['rod', 'guides']) {
+    for (const id of ['rod', 'guides', 'reel', 'angler']) {
       expect(screen.getByTestId(id)).toHaveClass('hidden')
       expect(screen.getByTestId(id)).toHaveClass('lg:block')
     }
@@ -39,7 +40,7 @@ describe('RidgeScene', () => {
     expect(screen.getByTestId('cast')).toHaveAttribute('mask')
     expect(screen.getByTestId('rod')).not.toHaveAttribute('mask')
     expect(screen.getByTestId('guides')).not.toHaveAttribute('mask')
-    expect(drawPath(container).getAttribute('d')).toMatch(/^M607\.76 360\.89 /)
+    expect(drawPath(container).getAttribute('d')).toBe(CAST_ROUTE)
   })
 
   it('draws the drop again in front of the near ridge, only from lg, cast in with the line', () => {
@@ -50,6 +51,15 @@ describe('RidgeScene', () => {
     expect(drop).toHaveClass('fill-belly')
     expect(drop.previousElementSibling).toHaveClass('fill-haze-5')
     expect(drop.getAttribute('mask')).toBe(screen.getByTestId('cast').getAttribute('mask'))
+  })
+
+  it('hangs a reel on the rod in the rod\'s own color: a foot, a spool and a handle', () => {
+    render(<RidgeScene />)
+    const reel = screen.getByTestId('reel')
+    expect(reel.querySelector('path')).toHaveClass('stroke-dorsal-band')
+    const circles = reel.querySelectorAll('circle')
+    expect(circles).toHaveLength(2)
+    for (const c of circles) expect(c).toHaveClass('fill-dorsal-band')
   })
 
   it('has no fly dot: the line ends in the steps below', () => {
