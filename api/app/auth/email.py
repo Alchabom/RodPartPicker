@@ -24,10 +24,11 @@ class ConsoleEmailSender:
     """Dev sender: logs the code instead of emailing it."""
 
     def send_login_code(self, to: str, code: str) -> None:
-        # Log through logging.getLogger("uvicorn.error").info(...): uvicorn
-        # configures that logger, so the line shows in `fastapi dev` output.
-        # A plain logging.getLogger(__name__) is silent by default.
-        logging.getLogger("uvicorn.error").info("Login code for %s: %s", to, code)
+        # uvicorn configures this logger, so the line shows in `fastapi dev`
+        # output. WARNING, not INFO: on Vercel nothing configures logging, and
+        # Python's fallback handler prints only WARNING and above (to stderr,
+        # which lands in the function logs).
+        logging.getLogger("uvicorn.error").warning("Login code for %s: %s", to, code)
 
 
 class ResendEmailSender:

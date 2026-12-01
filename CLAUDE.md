@@ -51,6 +51,10 @@ Builder persistence: the builder keeps a local draft (`LocalBuildProvider`, `loc
 
 Most of these directories don't exist on disk yet (git doesn't track empty folders). Create them as needed.
 
+## Deployment
+
+Production runs on Vercel (one project: `vercel.json` Services, `web` = the Vite build, `api` = FastAPI) at `https://rodpartpicker.app`, with Aiven MySQL over TLS (`DB_SSL_CA`) and Resend for email. Pushes to `main` deploy to production. Run new migrations against production before merging code that needs them: `cd api && uv run --env-file ../.env.production python -m app.migrate`. See `docs/deployment.md`.
+
 ## Agent skills
 
 `.agents/skills/` holds third-party agent skills that are pinned in `skills-lock.json`: brainstorming, frontend-design, grill-with-docs, improve-codebase-architecture and vercel-react-best-practices. The `vercel-react-best-practices` rules are useful for React performance guidance. Many of them are Next.js/server-oriented and don't apply to this client-only Vite app.
