@@ -1,12 +1,19 @@
 """Large rivers pick rules. The target and flies set the rod weight and line type,
 the budget sets the tier, and experience picks the rod action where a tier offers
-both. See docs/superpowers/specs/2026-11-23-large-rivers-questionnaire-design.md."""
+both."""
 
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
-from app.questionnaire.rules.common import HEAVIER_LINE_NOTE, Level, Pick, _join
+from app.questionnaire.rules.common import (
+    HEAVIER_LINE_NOTE,
+    LEARNING_ACTION_NOTE,
+    LITESPEED_REASON,
+    Level,
+    Pick,
+    join,
+)
 
 Target = Literal["trout", "smallmouth", "predators"]
 Flies = Literal[
@@ -39,14 +46,16 @@ class RiverAnswers:
 
 
 @dataclass(frozen=True)
-class Rod:
+class RodPick:
+    """A rod's natural key plus its action, which picks the action note."""
+
     key: dict
     action: Action
 
 
-def _rod(brand: str, name: str, weight: int, action: Action) -> Rod:
+def _rod(brand: str, name: str, weight: int, action: Action) -> RodPick:
     key = {"brand": brand, "name": name, "line_weight": weight, "length_in": 108}
-    return Rod(key, action)
+    return RodPick(key, action)
 
 
 def _reel(brand: str, name: str, min_weight: int, max_weight: int) -> dict:
@@ -127,7 +136,7 @@ WEIGHT_REASONS: dict[tuple[Target, Flies], str] = {
 # ---------- Rods ----------
 
 # (weight, budget) -> (medium-action rod, fast rod). One rod: the tier has no choice.
-RODS: dict[tuple[int, Level], tuple[Rod, ...]] = {
+RODS: dict[tuple[int, Level], tuple[RodPick, ...]] = {
     (5, "low"): (_rod("Redington", "Classic Trout 590-4", 5, "medium"),),
     (5, "medium"): (
         _rod("Orvis", "Clearwater", 5, "medium"),
@@ -169,25 +178,21 @@ ROD_BUDGET_NOTES: dict[Level, str] = {
     "high": "It's a premium rod, light in the hand and precise.",
 }
 
+FAST_ACTION_NOTE = (
+    "It's a fast-action rod. It takes a little more timing to cast, but that "
+    "power is what carries heavy flies and line."
+)
+
 # (action, experience) -> how the action suits the caster
 ACTION_NOTES: dict[tuple[Action, Level], str] = {
-    ("medium", "low"): (
-        "Since you're just starting out, its medium action bends deep, so you can "
-        "feel the rod load while you learn to cast."
-    ),
+    ("medium", "low"): LEARNING_ACTION_NOTE,
     (
         "medium",
         "medium",
     ): "Its medium action is forgiving and easy to time, cast after cast.",
     ("medium", "high"): "Its medium action is smooth and easy to fish all day.",
-    ("fast", "low"): (
-        "It's a fast-action rod. It takes a little more timing to cast, but that "
-        "power is what carries heavy flies and line."
-    ),
-    ("fast", "medium"): (
-        "It's a fast-action rod. It takes a little more timing to cast, but that "
-        "power is what carries heavy flies and line."
-    ),
+    ("fast", "low"): FAST_ACTION_NOTE,
+    ("fast", "medium"): FAST_ACTION_NOTE,
     ("fast", "high"): (
         "As an experienced caster, you'll get the most from a fast action's line "
         "speed: it punches big flies into the wind."
@@ -215,9 +220,7 @@ REEL_REASONS: dict[str, str] = {
         "A reel with a smoother drag that's built to last, worth having when a big "
         "fish runs in current."
     ),
-    "Litespeed F (sealed)": (
-        "A premium, featherweight reel with a sealed drag that keeps out grit and water."
-    ),
+    "Litespeed F (sealed)": LITESPEED_REASON,
     "Ratio (sealed)": (
         "A premium reel with a sealed drag strong enough to stop a big musky."
     ),
@@ -363,7 +366,7 @@ def recommend(answers: RiverAnswers) -> list[Pick]:
 
     choices = RODS[(weight, answers.budget)]
     rod = choices[-1] if answers.experience == "high" else choices[0]
-    rod_reason = _join(
+    rod_reason = join(
         WEIGHT_REASONS[pair],
         ROD_BUDGET_NOTES[answers.budget],
         ACTION_NOTES[(rod.action, answers.experience)],
@@ -374,7 +377,7 @@ def recommend(answers: RiverAnswers) -> list[Pick]:
     line = SPECIAL_LINES.get(pair) or _gold_line(weight, answers.budget)
     # There's no 9wt freshwater line, so the note only helps up to 7wt
     heavier = rod.action == "fast" and line["name"] in (AVID, ELITE) and weight < 8
-    line_reason = _join(
+    line_reason = join(
         LINE_REASONS[line["name"]], HEAVIER_LINE_NOTE if heavier else None
     )
 

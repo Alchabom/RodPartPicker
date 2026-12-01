@@ -1,4 +1,4 @@
-"""Defines the Build model for the builds table in the database."""
+"""The Build model for the builds table."""
 
 from datetime import datetime
 
@@ -6,6 +6,9 @@ from sqlalchemy import ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
+
+# The five part columns shared by builds and published builds
+PART_ID_COLUMNS = ("rod_id", "reel_id", "fly_line_id", "leader_id", "tippet_id")
 
 
 class Build(Base):

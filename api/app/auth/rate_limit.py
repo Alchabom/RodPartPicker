@@ -1,6 +1,5 @@
-"""Rate limits for POST /auth/code (Task 3.1). Spec: "POST /code", step 3.
-
-How the limits work together: docs/auth/rate-limiting.md.
+"""Rate limits for POST /auth/code: a per-email cooldown plus hourly caps per
+email and per IP. docs/auth/rate-limiting.md explains how they combine.
 """
 
 import math
