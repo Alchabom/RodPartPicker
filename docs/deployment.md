@@ -41,7 +41,7 @@ Run new migrations before merging code that depends on them.
 | `APP_ORIGIN` | `https://rodpartpicker.app` |
 | `COOKIE_SECURE` | `true` |
 | `TRUST_PROXY_HEADERS` | `true` (Vercel sets `X-Forwarded-For`, which the per-IP rate limit reads) |
-| `EMAIL_BACKEND` | `resend` (`console` writes codes to the function logs at WARNING level) |
+| `EMAIL_BACKEND` | `resend` (the API refuses to start in production with any other value) |
 | `RESEND_API_KEY` | A **sending-only** Resend key limited to `rodpartpicker.app` |
 | `EMAIL_FROM` | `RodPartPicker <login@rodpartpicker.app>` |
 
