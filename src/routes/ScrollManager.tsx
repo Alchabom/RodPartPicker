@@ -1,13 +1,17 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 
 // Positions survive a reload (and leaving the app in the same tab): React
 // Router keeps each entry's key in history.state, so the key still matches
 const STORAGE_KEY = 'rpp:scroll'
 
+const isPosition = (entry: unknown): entry is [string, number] =>
+  Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'number'
+
 function loadPositions(): Map<string, number> {
   try {
-    return new Map(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]') as [string, number][])
+    const saved: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]')
+    return new Map(Array.isArray(saved) ? saved.filter(isPosition) : [])
   } catch {
     return new Map()
   }
@@ -32,8 +36,8 @@ function hashTarget(hash: string): HTMLElement | null {
 export function ScrollManager() {
   const location = useLocation()
   const navigationType = useNavigationType()
-  const positions = useRef<Map<string, number> | null>(null)
-  positions.current ??= loadPositions()
+  // Read from storage once; the same Map is updated in place after that
+  const [positions] = useState(loadPositions)
   const keyRef = useRef(location.key)
   const pathRef = useRef<string | null>(null)
   // A restore in progress: until the page is tall enough to reach it, or the
@@ -42,7 +46,7 @@ export function ScrollManager() {
 
   useEffect(() => {
     history.scrollRestoration = 'manual'
-    const map = positions.current!
+    const map = positions
 
     const record = () => {
       const target = restoring.current
@@ -81,7 +85,7 @@ export function ScrollManager() {
       window.removeEventListener('pagehide', save)
       resize?.disconnect()
     }
-  }, [])
+  }, [positions])
 
   useLayoutEffect(() => {
     keyRef.current = location.key
@@ -90,7 +94,7 @@ export function ScrollManager() {
     restoring.current = null
 
     if (navigationType === 'POP') {
-      const saved = positions.current!.get(location.key)
+      const saved = positions.get(location.key)
       // A first load with nothing saved stays where the browser put it
       if (saved === undefined && previousPath === null) return
       const target = saved ?? 0
@@ -103,7 +107,7 @@ export function ScrollManager() {
     const target = hashTarget(location.hash)
     if (target) target.scrollIntoView()
     else window.scrollTo(0, 0)
-  }, [location.key, location.pathname, location.hash, navigationType])
+  }, [location.key, location.pathname, location.hash, navigationType, positions])
 
   return null
 }

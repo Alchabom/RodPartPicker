@@ -53,48 +53,22 @@ export function AppRoutes() {
         <Route path="builder/saved" element={<RedirectToMyBuilds />} />
         <Route path="builder" element={<BuilderLayout />}>
           <Route element={<LocalBuildProvider />}>{builderSteps}</Route>
-          <Route
-            path=":buildId"
-            element={
-              <RequireAuth>
-                <SavedBuildProvider />
-              </RequireAuth>
-            }
-          >
-            {builderSteps}
+          <Route path=":buildId" element={<RequireAuth />}>
+            <Route element={<SavedBuildProvider />}>{builderSteps}</Route>
           </Route>
         </Route>
         <Route path="rack" element={<PublishedListPage />} />
         <Route path="rack/:id" element={<PublishedBuildPage />} />
         <Route path="builds" element={<RedirectToRack />} />
         <Route path="builds/:id" element={<RedirectToRackBuild />} />
-        <Route element={<BuilderLayout />}>
-          <Route
-            path="my-builds"
-            element={
-              <RequireAuth>
-                <MyBuildsPage />
-              </RequireAuth>
-            }
-          />
-        </Route>
         <Route path="login" element={<LoginPage />} />
-        <Route
-          path="welcome"
-          element={
-            <RequireAuth>
-              <DisplayNamePage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="account"
-          element={
-            <RequireAuth>
-              <AccountPage />
-            </RequireAuth>
-          }
-        />
+        <Route element={<RequireAuth />}>
+          <Route path="welcome" element={<DisplayNamePage />} />
+          <Route path="account" element={<AccountPage />} />
+          <Route element={<BuilderLayout />}>
+            <Route path="my-builds" element={<MyBuildsPage />} />
+          </Route>
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -7,10 +7,9 @@ import { NotFound } from '@components/NotFound'
 import { parseId } from '@utils/parseId'
 import { BuilderSkeleton } from '../components/BuilderSkeleton'
 import { BUILD_NAME_MAX, buildKeys, getBuild, toBuild, toBuildIn, updateBuild, type BuildInput, type SavedBuild } from '../api/builds'
-import type { Build, BuildNotes, PartKind, RecommendedPart } from '../types'
 import { BuildContext } from './buildContext'
+import { useBuildState } from './useBuildState'
 import { useCatalog } from './useCatalog'
-import { without } from '../utils/without'
 
 const SAVE_DELAY_MS = 600
 
@@ -63,23 +62,19 @@ function SavedBuildLoader({ id }: { id: number }) {
 
   // Another user's build is a 404 too, so it looks the same as a missing one
   if (error instanceof ApiError && error.status === 404) return <BuildNotFound />
-  return (
-    <ErrorRetry error={error} onRetry={() => refetch()} />
-  )
+  return <ErrorRetry error={error} onRetry={() => refetch()} />
 }
 
 type PendingSave = { timer: ReturnType<typeof setTimeout>; input: BuildInput }
 
 // Local state is seeded once from the loaded build and is the source of truth
-// from then on. Every change autosaves after a 600 ms pause.
+// from then on. Every change autosaves after a SAVE_DELAY_MS pause.
 function SavedBuildEditor({ saved }: { saved: SavedBuild }) {
   const { getPart } = useCatalog()
   const queryClient = useQueryClient()
-  const [build, setBuild] = useState<Build>(() => toBuild(saved))
+  // Notes aren't stored by the API, so they last only while this build is open
+  const { build, notes, actions } = useBuildState(() => ({ build: toBuild(saved), notes: {} }))
   const [name, setName] = useState(saved.name)
-  // Recommendation notes aren't stored by the API, so they last only while
-  // this build is open. Like the draft's, a note goes when its part changes.
-  const [notes, setNotes] = useState<BuildNotes>({})
   // What the server already has, as JSON
   const [lastSent, setLastSent] = useState(() => JSON.stringify(toBuildIn(toBuild(saved), saved.name, getPart)))
   // The debounced save waiting to fire, if any
@@ -156,26 +151,6 @@ function SavedBuildEditor({ saved }: { saved: SavedBuild }) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [gone, saveStatus])
 
-  const selectPart = (component: PartKind, partId: string) => {
-    setBuild((prev) => ({ ...prev, [component]: partId }))
-    setNotes((prev) => without(prev, component))
-  }
-
-  const removePart = (component: PartKind) => {
-    setBuild((prev) => without(prev, component))
-    setNotes((prev) => without(prev, component))
-  }
-
-  const clearBuild = () => {
-    setBuild({})
-    setNotes({})
-  }
-
-  const loadRecommendation = (parts: RecommendedPart[]) => {
-    setBuild(Object.fromEntries(parts.map((part) => [part.component, part.partId])))
-    setNotes(Object.fromEntries(parts.map((part) => [part.component, part.reason])))
-  }
-
   // Resend the current state (after a failed save)
   const retrySave = () => {
     cancelPending()
@@ -207,10 +182,7 @@ function SavedBuildEditor({ saved }: { saved: SavedBuild }) {
         build,
         notes,
         basePath: `/builder/${saved.id}`,
-        selectPart,
-        removePart,
-        clearBuild,
-        loadRecommendation,
+        ...actions,
       }}
     >
       <Outlet />

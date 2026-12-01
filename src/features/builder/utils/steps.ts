@@ -34,3 +34,8 @@ export function nextAction(
   if (target === 'summary') return { target, label: 'Review rig' }
   return { target, label: `Next: ${COMPONENT_INFO[target].label.toLowerCase()}` }
 }
+
+/** Every step but the rod waits for a rod, since everything is matched to it. */
+export function isStepLocked(type: PartKind, hasRod: boolean): boolean {
+  return type !== 'rod' && !hasRod
+}
