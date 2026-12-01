@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.db import DbSession
 from app.parts.models import Brand, FlyLine, Leader, Reel, Rod, Tippet, XSize
@@ -17,7 +18,7 @@ log = logging.getLogger("uvicorn.error")
 MODELS = {"rod": Rod, "reel": Reel, "line": FlyLine, "leader": Leader, "tippet": Tippet}
 
 
-def _find(db, pick: rules.Pick) -> int:
+def _find(db: Session, pick: rules.Pick) -> int:
     """Return the ID of the catalog row that the pick's natural key names."""
     model = MODELS[pick.component]
     query = select(model.id).join(Brand).where(Brand.name == pick.key["brand"])

@@ -5,13 +5,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query, Response
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import contains_eager, selectinload
+from sqlalchemy.orm import Session, contains_eager, selectinload
 
-from app.auth.deps import CurrentUserId
+from app.auth.deps import CurrentUser, CurrentUserId
 from app.auth.models import User
+from app.builds.models import PART_ID_COLUMNS
 from app.builds.ownership import get_owned_build
-from app.db import DbSession
+from app.db import DUPLICATE_KEY, DbSession, commit_or_raise
 from app.parts.models import FlyLine, Leader, Reel, Rod, Tippet
 from app.published.models import PublishedBuild
 from app.published.schemas import (
@@ -31,10 +31,14 @@ public_router = APIRouter(prefix="/published", tags=["published"])
 PAGE_SIZE = 20
 
 
-def _get_published(db: DbSession, build_id: int) -> PublishedBuild:
-    published = db.scalar(
+def _find_published(db: Session, build_id: int) -> PublishedBuild | None:
+    return db.scalar(
         select(PublishedBuild).where(PublishedBuild.source_build_id == build_id)
     )
+
+
+def _get_published(db: Session, build_id: int) -> PublishedBuild:
+    published = _find_published(db, build_id)
     if published is None:
         raise HTTPException(status_code=404, detail="Not published")
     return published
@@ -48,56 +52,36 @@ def get_my_published(
     return _get_published(db, build_id)
 
 
-@owner_router.put("", status_code=200)
+@owner_router.put("")
 def publish_build(
     build_id: BuildId,
     body: PublishIn,
     response: Response,
     db: DbSession,
-    user_id: CurrentUserId,
+    user: CurrentUser,
 ) -> PublishedRefOut:
-    build = get_owned_build(db, build_id, user_id)
-    parts = {
-        "rod_id": build.rod_id,
-        "reel_id": build.reel_id,
-        "fly_line_id": build.fly_line_id,
-        "leader_id": build.leader_id,
-        "tippet_id": build.tippet_id,
-    }
-    if any(part_id is None for part_id in parts.values()):
+    """Publish a snapshot of the build's parts (201), or update it (200)."""
+    build = get_owned_build(db, build_id, user.id)
+    fields = {column: getattr(build, column) for column in PART_ID_COLUMNS}
+    if any(part_id is None for part_id in fields.values()):
         raise HTTPException(
             status_code=400, detail="Add all five parts before publishing"
         )
-    user = db.get(User, user_id)
-    if user is None or user.display_name is None:
+    if user.display_name is None:
         raise HTTPException(status_code=409, detail="Choose a display name first")
+    fields |= {"title": body.title, "writeup": body.writeup}
 
-    published = db.scalar(
-        select(PublishedBuild).where(PublishedBuild.source_build_id == build_id)
-    )
+    published = _find_published(db, build_id)
     if published is None:
-        published = PublishedBuild(
-            user_id=user_id,
-            source_build_id=build_id,
-            title=body.title,
-            writeup=body.writeup,
-            **parts,
-        )
+        published = PublishedBuild(user_id=user.id, source_build_id=build_id, **fields)
         db.add(published)
         response.status_code = 201
     else:
-        published.title = body.title
-        published.writeup = body.writeup
-        for column, part_id in parts.items():
-            setattr(published, column, part_id)
+        for column, value in fields.items():
+            setattr(published, column, value)
 
-    try:
-        db.commit()
-    except IntegrityError as e:
-        db.rollback()
-        if e.orig.args[0] == 1062:  # two first publishes raced on uq_published_source
-            raise HTTPException(status_code=409, detail="Already published") from e
-        raise
+    # Two first publishes can race on the unique source_build_id
+    commit_or_raise(db, {DUPLICATE_KEY: (409, "Already published")})
     db.refresh(published)
     return published
 
@@ -152,21 +136,15 @@ def _part(
 ) -> ImagePartRefOut | None:
     if part is None:
         return None
-    fields = {
-        "id": part.id,
-        "brand": part.brand.name,
-        "name": part.name,
-        "price": part.price,
-    }
     # A rod's link and image belong to its series
-    if isinstance(part, Rod):
-        return ImagePartRefOut(
-            **fields,
-            purchase_url=part.series.purchase_url,
-            image_path=part.series.image_path,
-        )
+    media = part.series if isinstance(part, Rod) else part
     return ImagePartRefOut(
-        **fields, purchase_url=part.purchase_url, image_path=part.image_path
+        id=part.id,
+        brand=part.brand.name,
+        name=part.name,
+        price=part.price,
+        purchase_url=media.purchase_url,
+        image_path=media.image_path,
     )
 
 
