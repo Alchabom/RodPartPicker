@@ -12,6 +12,7 @@ import pymysql
 from pymysql.constants import CLIENT
 
 from app.config import settings
+from app.db import ssl_context
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -23,6 +24,7 @@ def migrate(db_name: str) -> None:
         user=settings.DB_USER,
         password=settings.DB_PASSWORD,
         client_flag=CLIENT.MULTI_STATEMENTS,  # migration files hold many statements
+        ssl=ssl_context(),  # None (plain TCP) unless DB_SSL_CA is set
     )
     try:
         with conn.cursor() as cur:

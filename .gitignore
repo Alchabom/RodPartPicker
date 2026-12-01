@@ -34,3 +34,10 @@ dist-ssr
 
 # Brainstorm mockups, verification captures and SDD ledgers (local only)
 .superpowers/
+
+# Production secrets and the Aiven CA certificate (never commit)
+.env.production
+*.pem
+.vercel
+.env*
+!.env.example
