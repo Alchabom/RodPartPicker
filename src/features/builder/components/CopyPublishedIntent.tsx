@@ -60,6 +60,7 @@ export function CopyPublishedIntent() {
   }, [raw, setSearchParams])
 
   // An empty draft is filled right away; otherwise the dialog below asks first
+  // (Runs after every render; the applied ref makes it fire once)
   useEffect(() => {
     if (data && isEmpty && !handled) apply(data)
   })
