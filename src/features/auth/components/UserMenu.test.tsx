@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { useAuth } from '@hooks/auth'
 import { RequireAuth } from './RequireAuth'
@@ -32,9 +32,11 @@ describe('RequireAuth while the session loads', () => {
     loading()
     render(
       <MemoryRouter>
-        <RequireAuth>
-          <p>Secret</p>
-        </RequireAuth>
+        <Routes>
+          <Route element={<RequireAuth />}>
+            <Route index element={<p>Secret</p>} />
+          </Route>
+        </Routes>
       </MemoryRouter>,
     )
     expect(screen.getByRole('status')).toHaveTextContent('Loading')

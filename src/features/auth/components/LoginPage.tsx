@@ -7,12 +7,10 @@ import { loginPath } from '@utils/authPaths'
 import { requestCode, verifyCode } from '../api/auth'
 import { safeNext } from '../utils/safeNext'
 import { PageHeader } from '@components/shop'
+import { Input } from '@components/ui/input'
 
 // Matches the API's per-email cooldown, so "Resend code" never hits a 429
 const RESEND_AFTER_MS = 60_000
-
-const inputClass =
-  'w-full rounded-md border border-ink-3 bg-white px-3 py-2 text-base text-olive outline-none focus:border-belly focus:ring-2 focus:ring-belly/30'
 
 /** Turn a failed request into the sentence the user sees. */
 function errorMessage(error: unknown, fallback: string): string {
@@ -109,7 +107,7 @@ export function LoginPage() {
           <label htmlFor="login-email" className="text-sm font-semibold text-olive">
             Email
           </label>
-          <input
+          <Input
             id="login-email"
             type="email"
             autoComplete="email"
@@ -118,7 +116,6 @@ export function LoginPage() {
             aria-describedby={error ? 'login-error' : undefined}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
           />
           <p className="text-sm text-muted-foreground">
             We'll email you a 6-digit code. No password needed.
@@ -136,7 +133,7 @@ export function LoginPage() {
           <label htmlFor="login-code" className="text-sm font-semibold text-olive">
             Code
           </label>
-          <input
+          <Input
             id="login-code"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -148,7 +145,7 @@ export function LoginPage() {
             aria-describedby={error ? 'login-error' : undefined}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            className={`${inputClass} tracking-[0.4em]`}
+            className="tracking-[0.4em]"
           />
           <Button type="submit" size="lg" disabled={busy} className="bg-belly text-stone-page hover:bg-olive">
             {busy ? 'Checking…' : 'Log in'}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { apiFetch, onSessionExpired } from '@/lib/api'
 import { AuthContext } from './authContext'
@@ -8,11 +8,20 @@ import type { AuthStatus, User } from './types'
 // lives in httpOnly cookies the browser sends; this only mirrors who it is.
 // How refresh and sign-out flow: docs/auth/sessions.md.
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUserState] = useState<User | null>(null)
+  const [user, setCurrentUser] = useState<User | null>(null)
   const [status, setStatus] = useState<AuthStatus>('loading')
   const queryClient = useQueryClient()
   // Set by signOut, so a /auth/me still in flight can't sign the user back in
   const signedOut = useRef(false)
+
+  // Signed out or expired: forget the user and drop their builds from the cache
+  // so the next account can't see them. A literal key: shared code can't import
+  // the builder feature's buildKeys.
+  const clearSession = () => {
+    setCurrentUser(null)
+    setStatus('anonymous')
+    queryClient.removeQueries({ queryKey: ['builds'] })
+  }
 
   // Who's signed in? A 401 here first tries /auth/refresh inside apiFetch,
   // so an expired access token is fixed without the user noticing.
@@ -22,12 +31,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apiFetch<User>('/auth/me')
       .then((me) => {
         if (cancelled || signedOut.current) return
-        setUserState(me)
+        setCurrentUser(me)
         setStatus('authenticated')
       })
       .catch(() => {
         if (cancelled) return
-        setUserState(null)
+        setCurrentUser(null)
         setStatus('anonymous')
       })
     return () => {
@@ -37,19 +46,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // A refresh failed somewhere in the app: the session is over.
   // onSessionExpired returns its unsubscribe, which is the effect's cleanup.
-  useEffect(
-    () =>
-      onSessionExpired(() => {
-        setUserState(null)
-        setStatus('anonymous')
-        queryClient.removeQueries({ queryKey: ['builds'] })
-      }),
-    [queryClient],
-  )
+  const onExpired = useEffectEvent(clearSession)
+  useEffect(() => onSessionExpired(onExpired), [])
 
   const setUser = (next: User) => {
     signedOut.current = false
-    setUserState(next)
+    setCurrentUser(next)
     setStatus('authenticated')
   }
 
@@ -61,11 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Offline or server error: still sign out locally (below), and don't
       // hand the error to a click handler that has nothing to do with it
     }
-    setUserState(null)
-    setStatus('anonymous')
-    // Drop this user's builds so the next account can't see them from cache.
-    // A literal key: shared code can't import from the builder feature.
-    queryClient.removeQueries({ queryKey: ['builds'] })
+    clearSession()
   }
 
   return (
