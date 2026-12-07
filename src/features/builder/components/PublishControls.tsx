@@ -11,18 +11,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+} from '@components/ui/alert-dialog'
+import { Button } from '@components/ui/button'
 import { ShareButton } from '@components/shop'
 import { ApiError } from '@/lib/api'
 import { publishedKeys } from '@/lib/publishedKeys'
 import { buildKeys } from '../api/builds'
-import { COMPONENTS } from '../api/components'
+import { COMPONENTS } from '../utils/components'
 import { getMyPublished, unpublishBuild, type PublishedRef } from '../api/publish'
 import type { Build } from '../types'
 import { PublishDialog } from './PublishDialog'
 
-// Post to the Rack, update there, or take off a saved build. BuildHeader renders this in saved mode only.
+// Post a saved build to the Rack, update it there, or take it off. Saved mode only.
 export function PublishControls({ id, name, build }: { id: number; name: string; build: Build }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   // What the last finished publish did; cleared when the next action starts

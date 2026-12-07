@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 /**
  * A wind knot: the overhand knot a bad cast ties in a leader, drawn as a short

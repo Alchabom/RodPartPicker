@@ -2,6 +2,7 @@
 import { apiFetch } from '@/lib/api'
 import { formatPrice } from '@utils/formatPrice'
 import { formatLength, type Water } from '../utils/format'
+import { ALL_BRANDS } from '../types'
 
 // Shapes returned by api/app/rods/schemas.py
 export interface RodSize {
@@ -40,9 +41,9 @@ export const rodSeriesKeys = {
   list: (brand: string) => ['rodSeries', brand] as const,
 }
 
-// `brand` is a brand slug from the URL, or 'all'
+// `brand` is a brand slug from the URL, or ALL_BRANDS
 export function fetchRodSeries(brand: string, signal?: AbortSignal): Promise<RodSeries[]> {
-  const query = brand === 'all' ? '' : `?brand=${encodeURIComponent(brand)}`
+  const query = brand === ALL_BRANDS ? '' : `?brand=${encodeURIComponent(brand)}`
   return apiFetch<RodSeries[]>(`/rods/series${query}`, { signal })
 }
 

@@ -1,4 +1,4 @@
-// The API's messages stay as they are (its tests depend on them); this maps them to Rack wording.
+// Maps the API's publishing error messages to the Rack's wording
 const RACK_MESSAGES: Record<string, string> = {
   'Already published': 'Already on the Rack',
   'Add all five parts before publishing': 'Add all five parts before posting',

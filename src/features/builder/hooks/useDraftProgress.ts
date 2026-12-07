@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { STEP_ORDER } from '../utils/steps'
+import { PART_KINDS } from '@/types/parts'
 import { DRAFT_CHANGE_EVENT, DRAFT_KEY } from '../utils/draftStorage'
 
 function readPicked(): number {
@@ -8,7 +8,7 @@ function readPicked(): number {
     if (typeof draft !== 'object' || draft === null) return 0
     const entries = draft as Record<string, unknown>
     // The same check the draft's provider loads with
-    return STEP_ORDER.filter((type) => {
+    return PART_KINDS.filter((type) => {
       const id = entries[type]
       return typeof id === 'string' && id.startsWith(`${type}-`)
     }).length

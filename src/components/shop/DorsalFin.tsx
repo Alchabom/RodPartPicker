@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 // A brook trout's dorsal fin: tall at the front, sloping to the back, olive-gold
 // with the dark wavy bands the fish carries there.

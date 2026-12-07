@@ -3,18 +3,20 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocation, useSearchParams } from 'react-router'
 import { NotFound } from '@components/NotFound'
 import { Loading } from '@components/shop'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@components/ui/button'
+import { Skeleton } from '@components/ui/skeleton'
 import { fetchRodSeries, rodSeriesKeys, type RodSeries } from '../api/rodSeries'
 import { useBuild } from '../hooks/useBuild'
 import { useCatalog } from '../hooks/useCatalog'
 import { useChoose } from '../hooks/useChoose'
+import { ALL_BRANDS } from '../types'
 import { brandFromSearch } from '../utils/brandFilter'
 import { RodSeriesRow } from './RodSeriesRow'
 import { StepLayout } from './StepLayout'
+import { partId } from '../utils/partIds'
 
-function holdsPart(series: RodSeries, partId: string | undefined): boolean {
-  return series.sizes.some((size) => `rod-${size.id}` === partId)
+function holdsPart(series: RodSeries, selectedId: string | undefined): boolean {
+  return series.sizes.some((size) => partId('rod', size.id) === selectedId)
 }
 
 /**
@@ -128,7 +130,7 @@ export function RodStep() {
       )}
 
       {data &&
-        (brand === 'all'
+        (brand === ALL_BRANDS
           ? groups.map((group) => (
               <section key={group.name} className="mt-8 first-of-type:mt-0">
                 <h2 className="mb-3 text-xl font-medium text-olive">{group.name}</h2>

@@ -11,11 +11,11 @@ import {
   LocalBuildProvider,
   MyBuildsPage,
   SavedBuildProvider,
-  STEP_ORDER,
   StepPage,
   StepRedirect,
   useDraftProgress,
 } from '@features/builder'
+import { PART_KINDS } from '@/types/parts'
 import { RedirectToMyBuilds, RedirectToRack, RedirectToRackBuild } from './redirects'
 
 function Layout() {
@@ -38,7 +38,7 @@ function Layout() {
 const builderSteps = (
   <>
     <Route index element={<BuilderIndex />} />
-    {STEP_ORDER.map((type) => (
+    {PART_KINDS.map((type) => (
       <Route key={type} path={type} element={<StepPage type={type} />} />
     ))}
     <Route path=":component/:brand" element={<StepRedirect />} />

@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
-import { cn } from '@/lib/utils'
-import { COMPONENTS } from '../api/components'
+import { cn } from 'cn'
+import { COMPONENTS } from '../utils/components'
 import { useBuild } from '../hooks/useBuild'
 import { useBuildCheck } from '../hooks/useBuildCheck'
 import { useCatalog } from '../hooks/useCatalog'
-import type { ComponentType } from '../types'
+import type { PartKind } from '../types'
 
 type StepState = 'picked' | 'empty' | 'flagged'
 
@@ -19,7 +19,7 @@ const RING: Record<StepState, string> = {
  * A ring fills when its part is picked and turns red when the part no longer
  * fits. Every step but the rod waits for a rod, since everything is matched to it.
  */
-export function BuildSteps({ current }: { current: ComponentType | 'summary' }) {
+export function BuildSteps({ current }: { current: PartKind | 'summary' }) {
   const { build, basePath } = useBuild()
   const { getPart } = useCatalog()
   const { flags } = useBuildCheck()

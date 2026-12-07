@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@components/ui/dialog'
 import { ApiError } from '@/lib/api'
 import { publishedKeys } from '@/lib/publishedKeys'
 import { buildKeys } from '../api/builds'
@@ -11,6 +11,8 @@ import { rackMessage } from '../utils/rackMessage'
 
 // Same limits as the API's PublishIn. Spreading counts code points, as Python's
 // len() does, so an emoji is one character.
+// The API's PublishIn limits, in characters once trimmed
+const TITLE_MIN = 3
 const TITLE_MAX = 80
 const WRITEUP_MAX = 4000
 const charCount = (text: string) => [...text].length
@@ -108,8 +110,10 @@ function PublishForm({
 
   const titleLength = charCount(title.trim())
   const writeupLength = charCount(writeup.trim())
-  const titleError = titleLength < 3 || titleLength > TITLE_MAX ? 'Use 3 to 80 characters' : null
-  const writeupError = writeupLength < 1 || writeupLength > WRITEUP_MAX ? 'Write 1 to 4,000 characters' : null
+  const titleError =
+    titleLength < TITLE_MIN || titleLength > TITLE_MAX ? `Use ${TITLE_MIN} to ${TITLE_MAX} characters` : null
+  const writeupError =
+    writeupLength < 1 || writeupLength > WRITEUP_MAX ? `Write 1 to ${WRITEUP_MAX.toLocaleString('en-US')} characters` : null
   // Field messages appear after the first submit, then follow the input live
   const showTitleError = checked && titleError !== null
   const showWriteupError = checked && writeupError !== null
