@@ -19,7 +19,7 @@ GRACE_WINDOW = timedelta(seconds=30)
 
 
 def issue_access_token(user_id: int, now: datetime) -> str:
-    """A signed HS256 JWT with claims sub=str(user_id) and exp=now + 15 min."""
+    """A signed JWT for `user_id` that expires after ACCESS_TOKEN_TTL."""
     now_ts = int(now.replace(tzinfo=UTC).timestamp())
     payload = {
         "sub": str(user_id),
@@ -31,9 +31,8 @@ def issue_access_token(user_id: int, now: datetime) -> str:
 
 def decode_access_token(token: str, now: datetime) -> int:
     """The user ID inside a valid token. Raises jwt.InvalidTokenError otherwise."""
-    # algorithms is pinned so the token's own header can't pick the algorithm
-    # (that's how `alg: none` attacks work). verify_exp is off because PyJWT
-    # would check exp against the real clock, not `now`; we check it below.
+    # Pin the algorithm so the token's header can't choose it (`alg: none`).
+    # exp is checked below against the injected `now`, not the real clock.
     payload = jwt.decode(
         token,
         settings.JWT_SECRET,
@@ -41,8 +40,7 @@ def decode_access_token(token: str, now: datetime) -> int:
         options={"verify_exp": False, "require": ["sub", "exp"]},
     )
 
-    # A validly signed token can still carry junk claims. Turn them into
-    # InvalidTokenError so callers answer 401, not 500 (bool is an int subclass)
+    # Malformed claims are a 401, not a 500 (bool is an int subclass)
     exp = payload["exp"]
     if not isinstance(exp, int | float) or isinstance(exp, bool):
         raise jwt.InvalidTokenError("exp must be a number")
@@ -67,8 +65,7 @@ def issue_refresh_token(
 ) -> str:
     """Store a new refresh token's hash and return the raw token for the cookie.
 
-    Raw token: secrets.token_urlsafe(32). Row: expires_at = now + 30 days,
-    created_at = now. db.add + db.flush, but DON'T commit (the route commits).
+    Flushes but doesn't commit; the route commits.
     """
     raw = secrets.token_urlsafe(32)
     row = RefreshToken(
@@ -84,11 +81,9 @@ def issue_refresh_token(
 
 
 def revoke_family(db: Session, family_id: str, now: datetime) -> None:
-    """Task 4.1. Set revoked_at = now on every unrevoked token in the family.
+    """Revoke every unrevoked token in the family. Doesn't commit.
 
-    One bulk UPDATE (like "consume older codes" in POST /code). Filter on
-    revoked_at IS NULL so tokens revoked earlier keep their original time.
-    Don't commit; the route does.
+    Tokens revoked earlier keep their original revoked_at.
     """
     db.execute(
         update(RefreshToken)
@@ -100,28 +95,13 @@ def revoke_family(db: Session, family_id: str, now: datetime) -> None:
 def rotate_refresh_token(
     db: Session, raw: str, now: datetime
 ) -> tuple[int, str] | None:
-    """Task 4.1. Swap a refresh token for a new one in the same family.
+    """Swap a refresh token for a new one in the same family.
 
-    Returns (user_id, new_raw), or None if the token is rejected. Applies any
-    revocation itself; the caller commits either way. Spec: "POST /refresh",
-    steps 2-5.
-
-    1. Look the row up by token_hash (hash_refresh_token(raw)), locked with
-       .with_for_update(), so two simultaneous refreshes can't both rotate it.
-    2. No row, or expires_at <= now -> None.
-    3. Already revoked (revoked_at is not None):
-       - Revoked under GRACE_WINDOW ago AND the family still has a live token
-         (some row with revoked_at IS NULL and expires_at > now) -> None and
-         change nothing. That's another tab that just lost the race.
-       - Otherwise -> revoke_family(...), then None. A replaced token came
-         back late, or after logout: treat it as stolen.
-       "Family has a live token" is a yes/no question:
-       db.scalar(select(exists().where(...))) returns True or False.
-    4. Valid: set row.revoked_at = now, issue_refresh_token(db, row.user_id,
-       row.family_id, now), and return (row.user_id, new_raw).
-
-    Expired rows are cleaned up separately (delete_expired_tokens), after the
-    caller commits.
+    Returns (user_id, new_raw), or None if the token is rejected. The row is
+    locked so concurrent refreshes can't both rotate it. A revoked token is
+    forgiven (None, nothing changed) only within GRACE_WINDOW while the family
+    still has a live token, which is another tab losing the race. Any other
+    reuse is treated as theft and revokes the whole family. Doesn't commit.
     """
     row = db.scalars(
         select(RefreshToken)
@@ -151,14 +131,12 @@ def rotate_refresh_token(
 
 
 def delete_expired_tokens(db: Session, user_id: int, now: datetime) -> None:
-    """Delete this user's expired refresh tokens. Don't commit; the route does.
+    """Delete this user's expired refresh tokens. Doesn't commit.
 
-    Run it in its own transaction, after the rotation commits. Under REPEATABLE
-    READ this DELETE locks every row of the user it scans, including another
-    device's just-inserted token, so inside the rotation's transaction two
-    devices refreshing at once could deadlock each other (MySQL error 1213).
-    Only expired rows go: a revoked but unexpired row is still needed to
-    detect reuse.
+    Run it in its own transaction after the rotation commits: under REPEATABLE
+    READ the DELETE locks every row it scans, so inside the rotation two
+    devices refreshing at once could deadlock. Revoked but unexpired rows stay
+    so reuse can still be detected.
     """
     db.execute(
         delete(RefreshToken).where(

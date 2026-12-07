@@ -1,11 +1,17 @@
-"""Small creeks pick rules: which catalog parts to recommend for a set of answers,
-and why. Plain data with no database or HTTP code; the router resolves each pick's
-natural key to a catalog row."""
+"""Small creeks pick rules: whether it's the only rod and the budget set the
+rod, reel and line; experience and target adjust the reasons."""
 
 from dataclasses import dataclass
 from decimal import Decimal
 
-from app.questionnaire.rules.common import HEAVIER_LINE_NOTE, Level, Pick, _join
+from app.questionnaire.rules.common import (
+    HEAVIER_LINE_NOTE,
+    LEARNING_ACTION_NOTE,
+    LITESPEED_REASON,
+    Level,
+    Pick,
+    join,
+)
 
 
 @dataclass(frozen=True)
@@ -59,10 +65,7 @@ ROD_REASONS = {
 
 # Every rod but the R8 Core is medium action
 EXPERIENCE_NOTES = {
-    "low": (
-        "Since you're just starting out, its medium action bends deep, so you can "
-        "feel the rod load while you learn to cast."
-    ),
+    "low": LEARNING_ACTION_NOTE,
     "medium": "Its medium action is forgiving on the short, quick casts creeks call for.",
     "high": (
         "As an experienced caster, you'll appreciate how precisely its medium action "
@@ -87,9 +90,7 @@ BUDGET_NOTE = (
 REEL_REASONS = {
     "Liquid S": "A light, affordable reel rated for 2-4wt lines that balances a small-creek rod.",
     "Guru X": BUDGET_NOTE + " This reel has a smoother drag and is built to last.",
-    "Litespeed F (sealed)": (
-        "A premium, featherweight reel with a sealed drag that keeps out grit and water."
-    ),
+    "Litespeed F (sealed)": LITESPEED_REASON,
 }
 
 # ---------- Lines ----------
@@ -152,7 +153,7 @@ def recommend(answers: CreekAnswers) -> list[Pick]:
     if fast:
         rod = SAGE_CORE_486
 
-    rod_reason = _join(
+    rod_reason = join(
         ROD_REASONS[rod["name"]],
         FAST_ROD_NOTE if fast else EXPERIENCE_NOTES[answers.experience],
         None if answers.trout else NO_TROUT_NOTE,
@@ -163,12 +164,12 @@ def recommend(answers: CreekAnswers) -> list[Pick]:
         Pick(
             "line",
             line,
-            _join(LINE_REASONS[line["name"]], HEAVIER_LINE_NOTE if fast else None),
+            join(LINE_REASONS[line["name"]], HEAVIER_LINE_NOTE if fast else None),
         ),
         Pick("leader", LEADER, LEADER_REASON),
         Pick(
             "tippet",
             TIPPET,
-            _join(TIPPET_REASON, None if answers.only_rod else BIGGER_FISH_NOTE),
+            join(TIPPET_REASON, None if answers.only_rod else BIGGER_FISH_NOTE),
         ),
     ]

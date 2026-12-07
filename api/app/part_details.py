@@ -1,9 +1,7 @@
 """Turns a CSV of purchase links and images into a numbered seed migration.
 
-    uv run python -m app.part_details build <csv> --name <label> [--out PATH]
-    uv run python -m app.part_details missing
-
-Design: docs/superpowers/specs/2026-11-18-part-details-design.md
+uv run python -m app.part_details build <csv> --name <label> [--out PATH]
+uv run python -m app.part_details missing
 """
 
 import argparse
@@ -31,7 +29,6 @@ MODELS = {
     "leader": Leader,
     "tippet": Tippet,
 }
-IMAGE_COMPONENTS = ("rod", "reel", "line", "leader", "tippet")
 MAX_URL_LENGTH = 500  # the purchase_url column is VARCHAR(500)
 LABEL_RULE = re.compile(r"^[a-z0-9_]+$")
 PARTS_DIR = Path(__file__).resolve().parents[2] / "public" / "parts"
@@ -77,14 +74,12 @@ def _check_row(db: Session, row: dict[str, str], parts_dir: Path) -> list[str]:
     if url and not url.startswith("https://"):
         errors.append(f"purchase_url must start with https:// (got {url!r})")
     elif len(url) > MAX_URL_LENGTH:
-        errors.append(f"purchase_url is {len(url)} characters; the limit is 500")
+        errors.append(
+            f"purchase_url is {len(url)} characters; the limit is {MAX_URL_LENGTH}"
+        )
 
     if image:
-        if component not in IMAGE_COMPONENTS:
-            errors.append(
-                "image_file is not allowed here: only rods and reels have images"
-            )
-        elif not PATH_RULE.fullmatch(image) or not image.startswith(f"{component}s/"):
+        if not PATH_RULE.fullmatch(image) or not image.startswith(f"{component}s/"):
             errors.append(
                 f"image_file {image!r} must be {component}s/<lowercase-name>.webp"
             )
@@ -168,7 +163,6 @@ def build_sql(csv_path: Path, db: Session, parts_dir: Path) -> str:
         raise PartDetailsError(["line 1: the CSV has no rows"])
     header_comment = (
         f"-- Part details from {csv_path.name}, generated {date.today().isoformat()}.\n"
-        "-- Design: docs/superpowers/specs/2026-11-18-part-details-design.md\n"
     )
     return header_comment + "\n" + "\n".join(statements) + "\n"
 
@@ -177,9 +171,7 @@ def find_missing(db: Session) -> dict[str, list[str]]:
     """Models still lacking a link or an image."""
     result: dict[str, list[str]] = {}
     for component, model in MODELS.items():
-        lacking = model.purchase_url.is_(None)
-        if component in IMAGE_COMPONENTS:
-            lacking = or_(lacking, model.image_path.is_(None))
+        lacking = or_(model.purchase_url.is_(None), model.image_path.is_(None))
         rows = db.execute(
             select(Brand.name, model.name)
             .join(Brand, model.brand_id == Brand.id)

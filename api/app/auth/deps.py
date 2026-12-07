@@ -7,8 +7,10 @@ import jwt
 from fastapi import Cookie, Depends, HTTPException, Request
 
 from app.auth.cookies import ACCESS_COOKIE
+from app.auth.models import User
 from app.auth.tokens import decode_access_token
 from app.config import settings
+from app.db import DbSession
 
 
 def get_now() -> datetime:
@@ -53,3 +55,14 @@ def get_current_user_id(
 
 
 CurrentUserId = Annotated[int, Depends(get_current_user_id)]
+
+
+def get_current_user(user_id: CurrentUserId, db: DbSession) -> User:
+    """The signed-in user's row; 401 if the user no longer exists."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(401, "Not signed in")
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
