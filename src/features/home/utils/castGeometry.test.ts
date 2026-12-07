@@ -8,6 +8,8 @@ import {
   CAST_ROUTE,
   DROP_OUTLINE,
   LINE_EXIT,
+  REEL,
+  ROD_GRIP,
   TOP_GUIDE,
   lineWidthAt,
   pointOnRod,
@@ -43,6 +45,47 @@ describe('cast geometry', () => {
     expect(DROP_OUTLINE).toContain(`${600 - LINE_WIDTH.exit / 2} 460`)
   })
 
+  it('runs the rod through the angler\'s hand, with the reel below it at the butt', () => {
+    const nearest = (p: { x: number; y: number }) =>
+      Math.min(...[...Array(201).keys()].map((k) => pointOnRod(k / 200)).map((q) => Math.hypot(q.x - p.x, q.y - p.y)))
+    expect(nearest(ROD_GRIP)).toBeLessThan(1)
+    // Below the hand: the reel sits lower on screen than the grip
+    expect(REEL.y).toBeGreaterThan(ROD_GRIP.y)
+    // It hangs off the rod on its foot, clear of the rod
+    expect(nearest(REEL)).toBeGreaterThan(REEL.r)
+    expect(nearest(REEL)).toBeLessThan(REEL.r + 3)
+    // At chest height: above the boat's gunwale by a good margin
+    expect(REEL.y).toBeLessThan(330)
+  })
+
+  it('never crosses the rod between the reel and the top guide', () => {
+    // Every point of the line up the rod stays on the underside, like the guides
+    const below = (p: { x: number; y: number }) => {
+      const nearestT = [...Array(201).keys()]
+        .map((k) => k / 200)
+        .reduce((a, b) => {
+          const pa = pointOnRod(a)
+          const pb = pointOnRod(b)
+          return Math.hypot(pb.x - p.x, pb.y - p.y) < Math.hypot(pa.x - p.x, pa.y - p.y) ? b : a
+        })
+      return p.y >= pointOnRod(nearestT).y - 1e-6
+    }
+    for (const seg of ROUTE_SEGMENTS.slice(0, -1)) {
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10
+        const u = 1 - t
+        const x = u ** 3 * seg[0].x + 3 * u * u * t * seg[1].x + 3 * u * t * t * seg[2].x + t ** 3 * seg[3].x
+        const y = u ** 3 * seg[0].y + 3 * u * u * t * seg[1].y + 3 * u * t * t * seg[2].y + t ** 3 * seg[3].y
+        expect(below({ x, y })).toBe(true)
+      }
+    }
+  })
+
+  it('starts the line at the reel', () => {
+    const [x, y] = CAST_ROUTE.slice(1).split(' ').map(Number)
+    expect(Math.hypot(x - REEL.x, y - REEL.y)).toBeLessThanOrEqual(REEL.r)
+  })
+
   it('has five guides: four up the rod and one at the tip', () => {
     expect(GUIDES).toHaveLength(5)
     expect(GUIDES[GUIDES.length - 1]).toBe(TOP_GUIDE)
@@ -63,9 +106,9 @@ describe('cast geometry', () => {
         const dy = guide.ring.y - foot.y
         expect(Math.hypot(dx, dy)).toBeGreaterThan(guide.ring.r)
       }
-      // The guides sit on the rod's upper side, as in the approved mockup
+      // The guides hang on the rod's underside, the same side as the reel
       const base = pointOnRod(guide.t)
-      expect(guide.ring.y).toBeLessThan(base.y)
+      expect(guide.ring.y).toBeGreaterThan(base.y)
     }
   })
 
