@@ -8,20 +8,20 @@ RodPartPicker is a capstone project: a PCPartPicker-style web app for building f
 
 ## Commands
 
-- `npm run dev`: start the Vite dev server with HMR
-- `npm run build`: type-check (`tsc -b`, project references) and then run a production build
-- `npm run lint`: run oxlint (config in `.oxlintrc.json`: react, typescript and oxc plugins; `rules-of-hooks` is an error)
-- `npm run preview`: serve the production build
-- `cd api && uv run fastapi dev app/main.py --port 3001`: start the FastAPI API with auto-reload (Vite proxies `/api` to port 3001; run it alongside `npm run dev`). Run `uv sync` in `api/` first.
+- `pnpm dev`: start the Vite dev server with HMR
+- `pnpm build`: type-check (`tsc -b`, project references) and then run a production build
+- `pnpm lint`: run oxlint (config in `.oxlintrc.json`: react, typescript and oxc plugins; `rules-of-hooks` is an error)
+- `pnpm preview`: serve the production build
+- `cd api && uv run fastapi dev app/main.py --port 3001`: start the FastAPI API with auto-reload (Vite proxies `/api` to port 3001; run it alongside `pnpm dev`). Run `uv sync` in `api/` first.
 - `cd api && uv run python -m app.migrate`: create the database and apply unapplied `api/migrations/*.sql` files (`pnpm db:migrate` runs the same command from the repo root)
 - `cd api && uv run pytest`: run the API tests. They drop, re-migrate and use a separate `TEST_DB_NAME` database, and each test's writes are rolled back.
 
 - `pnpm test`: run the frontend tests once with Vitest (jsdom; files are `src/**/*.test.{ts,tsx}`)
 - `pnpm check:contrast`: run `scripts/check-contrast.mjs`, which checks the text and background color pairs for contrast
 
-The frontend type check is `tsc -b` inside `npm run build`.
+The frontend type check is `tsc -b` inside `pnpm build`.
 
-Both `package-lock.json` and `pnpm-lock.yaml` are committed, but pnpm is the package manager actually in use (`node_modules/.pnpm`); install with `pnpm add`. `package-lock.json` is stale.
+pnpm is the package manager (pinned by `packageManager` in `package.json`); install with `pnpm add`. `package-lock.json` is gitignored.
 
 ## Build notes
 

@@ -1,16 +1,16 @@
 # RodPartPicker
 
-A capstone project: a PCPartPicker-style web app for building fly fishing setups. Pick a rod, reel, line, leader and tippet, see the total price, and find out whether the parts work together.
+A capstone project: a PCPartPicker-style web app for building fly fishing setups. Pick a rod, reel, line, leader and tippet, see the total price, and find out whether the parts work together. Live at <https://rodpartpicker.app>.
 
 ## Features
 
-- **Build a setup:** choose one part per component and browse by brand. Your build is saved in the browser.
+- **Guided builder:** one step per part, rod first, with parts grouped by whether they fit and a summary that flags parts that no longer fit. A signed-out draft is kept in the browser.
+- **Sign-in and saved builds:** passwordless email-code sign-in; signed-in users save builds to their account (with autosave) and manage them on My builds.
+- **Community Rack:** publish a build with a title and write-up; anyone can browse the Rack and open a published build in the builder.
 - **Compatibility highlights:** parts pages highlight the parts that fit the rest of your build. A highlighted part never causes a warning.
 - **Build warnings:** the build page flags mismatches in line weight, tippet size and fresh or salt water. Warnings are advice and never stop you from choosing a part.
 - **Line recommendations:** lines heavier than standard for their weight are recommended for fast-action rods.
-- **Setup questionnaire:** a button on the build page asks five questions (experience, where you fish, target species, whether it's your only rod, budget) and fills your build with a full setup. Each part shows why it was picked, and you can still change any of them. Only small creeks is supported so far; the other kinds of water are marked "coming soon".
-
-The Products and Completed Builds pages aren't built yet. The API can already save builds, but the frontend doesn't use that yet.
+- **Setup questionnaire:** a button on the build page asks five questions (experience, where you fish, target species, whether it's your only rod, budget) and fills your build with a full setup. Each part shows why it was picked, and you can still change any of them. Small creeks and large rivers are supported; the other kinds of water are marked "coming soon".
 
 ## Tech stack
 
@@ -75,6 +75,8 @@ Run these from the repo root:
 | `pnpm build` | Type-check and build for production |
 | `pnpm lint` | Lint the frontend with oxlint |
 | `pnpm preview` | Serve the production build |
+| `pnpm test` | Run the frontend tests (Vitest) |
+| `pnpm check:contrast` | Check the color pairs for contrast |
 | `pnpm db:migrate` | Apply any new database migrations |
 
 Run these from `api/`:
@@ -85,7 +87,7 @@ Run these from `api/`:
 | `uv run ruff check .` | Lint the API |
 | `uv run ruff format .` | Format the API |
 
-The tests use a separate `rodpartpicker_test` database, which they drop and rebuild on each run, so your MySQL user needs permission to create databases. Your development data isn't touched. The frontend has no test runner yet.
+The tests use a separate `rodpartpicker_test` database, which they drop and rebuild on each run, so your MySQL user needs permission to create databases. Your development data isn't touched.
 
 ## API
 
@@ -100,8 +102,13 @@ All routes start with `/api`.
 | POST | `/auth/logout` | End the session and clear the cookies |
 | GET, PUT | `/auth/me` | The signed-in user; set the display name |
 | GET | `/parts/{rod,reel,line,leader,tippet}` | List a component's parts |
+| GET | `/rods/series` | Rods grouped by series (optional `?brand=<slug>`) |
 | GET, POST | `/builds` | List or create saved builds |
 | GET, PUT, DELETE | `/builds/{id}` | Read, replace or delete a saved build |
+| GET, PUT, DELETE | `/builds/{id}/published` | Read, publish or unpublish a saved build |
+| GET | `/published` | List published builds (the Community Rack) |
+| GET | `/published/{id}` | One published build with its parts |
+| GET | `/questionnaire/recommend` | Recommend a full setup from the questionnaire answers |
 | GET | `/compatibility/parts` | Parts that fit the selected build |
 | GET | `/compatibility/check` | Warnings for the selected build |
 
@@ -118,13 +125,18 @@ api/                  FastAPI app
     builds/           Saved builds
     compatibility/    Compatibility rules and endpoints
     parts/            Parts catalog
+    published/        Community Rack (published builds)
+    questionnaire/    Setup questionnaire rules
+    rods/             Rod series
   migrations/         Numbered SQL migrations
   tests/              pytest suite
 docs/                 Architecture, database and design records
 src/
   components/         Shared components, including shadcn/ui
   features/auth/      Login, display name, route guard and user menu
-  features/builder/   The builder feature
+  features/builder/   The guided builder, saved builds and publishing
+  features/catalog/   Community Rack pages
+  features/home/      Landing page
   hooks/auth/         Shared session state (AuthProvider, useAuth)
   lib/                Shared utilities and the API client
   routes/             App routes
@@ -138,5 +150,6 @@ The frontend is organized by feature. Each feature in `src/features/` exposes it
 - [Database design record](docs/database/schema-design.md), including the compatibility rules
 - [Seed data notes](docs/database/seed-data-notes.md)
 - [API setup and migrations](api/README.md)
+- [Deployment](docs/deployment.md)
 - [Sign-in rate limits](docs/auth/rate-limiting.md) and [sessions and refresh](docs/auth/sessions.md)
 - [Design specs](docs/superpowers/specs/) and [implementation plans](docs/superpowers/plans/)
