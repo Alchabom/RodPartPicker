@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Outlet } from 'react-router'
-import { Button } from '@/components/ui/button'
-import { catalogKey, fetchCatalog } from '../api/parts'
+import { ErrorRetry } from '@components/shop'
+import { catalogKeys, fetchCatalog } from '../api/parts'
 import { CatalogContext } from '../hooks/catalogContext'
 import { BuilderSkeleton } from './BuilderSkeleton'
 
-// Route layout for /builder/*: loads the parts catalog once, then renders
-// the child route with the catalog available through useCatalog().
+// Route layout for /builder/*: loads the parts catalog once and provides it
+// to the child routes through useCatalog()
 export function BuilderLayout() {
   const { data: catalog, error, isFetching, refetch } = useQuery({
-    queryKey: catalogKey,
+    queryKey: catalogKeys.all,
     queryFn: ({ signal }) => fetchCatalog(signal),
     staleTime: Infinity,
   })
@@ -19,18 +19,7 @@ export function BuilderLayout() {
   }
 
   if (!catalog) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-        <h1 className="text-[28px] font-medium text-olive">Couldn't load parts</h1>
-        <p className="mt-2 text-muted-foreground">
-          Is the API running? Start it from <code>api/</code> with <code>uv run fastapi dev app/main.py --port 3001</code>.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
-        <Button className="mt-6" onClick={() => refetch()}>
-          Try again
-        </Button>
-      </div>
-    )
+    return <ErrorRetry title="Couldn't load parts" error={error} onRetry={() => refetch()} />
   }
 
   return (

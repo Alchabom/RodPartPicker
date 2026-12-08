@@ -2,11 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Build, BuildNotes, ComponentType, Part } from '../types'
+import type { Build, BuildNotes, PartKind, Part } from '../types'
 import { NO_FLAGS, type BuildFlags } from '../utils/flags'
 import { RigSummary } from './RigSummary'
 
-function part(component: ComponentType, name: string, specs: Record<string, string>, price = 100): Part {
+function part(component: PartKind, name: string, specs: Record<string, string>, price = 100): Part {
   return { id: `${component}-1`, dbId: 1, component, brandId: 'rio', name, price, purchaseUrl: null, imageUrl: null, specs }
 }
 const PARTS = [

@@ -5,10 +5,14 @@ from typing import Protocol
 
 import httpx
 
+from app.auth.codes import CODE_TTL
 from app.config import settings
 
 SUBJECT = "Your RodPartPicker sign-in code"
-BODY = "Your sign-in code is {code}. It expires in 10 minutes."
+BODY = (
+    "Your sign-in code is {code}. "
+    f"It expires in {int(CODE_TTL.total_seconds() // 60)} minutes."
+)
 RESEND_URL = "https://api.resend.com/emails"
 
 
@@ -24,10 +28,8 @@ class ConsoleEmailSender:
     """Dev sender: logs the code instead of emailing it."""
 
     def send_login_code(self, to: str, code: str) -> None:
-        # uvicorn configures this logger, so the line shows in `fastapi dev`
-        # output. WARNING, not INFO: on Vercel nothing configures logging, and
-        # Python's fallback handler prints only WARNING and above (to stderr,
-        # which lands in the function logs).
+        # uvicorn's logger shows in `fastapi dev`; WARNING also reaches stderr
+        # where logging is unconfigured
         logging.getLogger("uvicorn.error").warning("Login code for %s: %s", to, code)
 
 
@@ -37,16 +39,14 @@ class ResendEmailSender:
     def __init__(
         self, api_key: str, sender: str, transport: httpx.BaseTransport | None = None
     ) -> None:
-        # `transport` exists so tests can pass httpx.MockTransport
+        # Tests pass an httpx.MockTransport
         self.api_key = api_key
         self.sender = sender
         self.transport = transport
 
     def send_login_code(self, to: str, code: str) -> None:
-        # raise_for_status turns a 4xx/5xx into an exception; httpx.HTTPError
-        # covers that and timeouts alike
-        # A client per send, closed by the with block: get_email_sender builds a
-        # new sender on every request, so a client kept on self would leak
+        # One short-lived client per send: a new sender is built per request.
+        # httpx.HTTPError covers both 4xx/5xx statuses and timeouts.
         try:
             with httpx.Client(
                 transport=self.transport,
@@ -72,5 +72,4 @@ def get_email_sender() -> EmailSender:
 
     if settings.EMAIL_BACKEND == "resend":
         return ResendEmailSender(settings.RESEND_API_KEY, settings.EMAIL_FROM)
-    else:
-        return ConsoleEmailSender()
+    return ConsoleEmailSender()

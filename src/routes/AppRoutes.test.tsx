@@ -18,7 +18,11 @@ function Where() {
 
 describe('AppRoutes', () => {
   it('redirects /builder/saved to /my-builds without waiting for the parts catalog', () => {
-    vi.mocked(useAuth).mockReturnValue({ status: 'anonymous', user: null } as unknown as ReturnType<typeof useAuth>)
+    // Signed in, so the guard lets /my-builds through to its catalog wait
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'authenticated',
+      user: { id: 1, email: 'a@x.com', displayName: 'angler' },
+    } as unknown as ReturnType<typeof useAuth>)
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={['/builder/saved']}>

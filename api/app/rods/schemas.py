@@ -1,10 +1,10 @@
 import re
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import AfterValidator
 
 from app.parts.links import image_url_for
-from app.parts.schemas import PurchaseUrl, Water
+from app.parts.schemas import PurchaseUrl, RodAction, Water
 from app.schemas import CamelModel
 
 # The stored image path goes in; the public URL comes out
@@ -27,7 +27,7 @@ class RodSizeOut(CamelModel):
     size_code: str | None
     line_weight: int
     length_in: int
-    action: Literal["slow", "medium", "medium_fast", "fast"] | None
+    action: RodAction | None
     pieces: int | None
     water: Water
     price: float

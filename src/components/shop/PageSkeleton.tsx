@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from '@components/ui/skeleton'
 import { Loading } from './Loading'
 
 /** A generic page placeholder: a title, a line of description and a content block. */

@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { useBuild } from '../hooks/useBuild'
+import { BUILD_NAME_MAX } from '../api/builds'
 
 const STATUS_TEXT = { saving: 'Saving…', saved: 'Saved', error: "Couldn't save" }
 
@@ -27,7 +28,7 @@ export function BuildHeader() {
         type="text"
         aria-label="Build name"
         aria-invalid={nameInvalid}
-        maxLength={120}
+        maxLength={BUILD_NAME_MAX}
         value={buildState.name}
         onChange={(event) => buildState.rename(event.target.value)}
         className="w-full rounded-md bg-transparent text-xl font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"

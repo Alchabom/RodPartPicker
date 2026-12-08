@@ -1,8 +1,8 @@
 import { Loading } from '@components/shop'
-import { Skeleton } from '@/components/ui/skeleton'
-import { COMPONENTS } from '../api/components'
+import { Skeleton } from '@components/ui/skeleton'
+import { COMPONENTS } from '../utils/components'
 
-/** BuilderPage's shape (title, hint, one row per component, total) while parts or a build load. */
+/** A placeholder in the builder's shape (title, hint, one row per part, total) while parts or a build load. */
 export function BuilderSkeleton({ label }: { label: string }) {
   return (
     <Loading label={label} className="mx-auto w-full max-w-5xl px-4 py-10">

@@ -1,13 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Outlet } from 'react-router'
-import { getComponentInfo } from '../api/components'
-import type { Build, BuildNotes, ComponentType, RecommendedPart } from '../types'
+import { getComponentInfo } from '../utils/components'
+import type { Build, BuildNotes } from '../types'
 import { BuildContext } from './buildContext'
-import { DRAFT_CHANGE_EVENT, DRAFT_KEY as STORAGE_KEY } from '../utils/draftStorage'
-import { without } from './without'
-
-// Kept apart from the build, so builds saved before notes existed still load
-const NOTES_KEY = 'rpp:notes:v1'
+import { useBuildState, type BuildState } from './useBuildState'
+import { DRAFT_CHANGE_EVENT, DRAFT_KEY as STORAGE_KEY, NOTES_KEY } from '../utils/draftStorage'
 
 function readStorage(key: string): object {
   try {
@@ -28,8 +25,7 @@ function writeStorage(key: string, value: object) {
   if (key === STORAGE_KEY) window.dispatchEvent(new Event(DRAFT_CHANGE_EVENT))
 }
 
-// Keep only well-formed entries. Ids that no longer exist in the catalog
-// (which loads later, from the API) simply resolve to no part when read.
+// Keep only well-formed entries; ids missing from the catalog resolve to no part
 function loadBuild(): Build {
   const build: Build = {}
   for (const [component, partId] of Object.entries(readStorage(STORAGE_KEY))) {
@@ -50,10 +46,12 @@ function loadNotes(): BuildNotes {
   return notes
 }
 
+function loadState(): BuildState {
+  return { build: loadBuild(), notes: loadNotes() }
+}
+
 export function LocalBuildProvider() {
-  const [build, setBuild] = useState<Build>(loadBuild)
-  // A note explains why its part was recommended, so it goes when the part changes
-  const [notes, setNotes] = useState<BuildNotes>(loadNotes)
+  const { build, notes, actions, dispatch } = useBuildState(loadState)
 
   useEffect(() => writeStorage(STORAGE_KEY, build), [build])
   useEffect(() => writeStorage(NOTES_KEY, notes), [notes])
@@ -62,51 +60,25 @@ export function LocalBuildProvider() {
   // as the header's count and its next pick doesn't overwrite the other tab's
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY || event.key === null) setBuild(loadBuild())
-      if (event.key === NOTES_KEY || event.key === null) setNotes(loadNotes())
+      if (event.key === STORAGE_KEY || event.key === NOTES_KEY || event.key === null) {
+        dispatch({ type: 'load', state: loadState() })
+      }
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
-  }, [])
-
-  const selectPart = (component: ComponentType, partId: string) => {
-    setBuild((prev) => ({ ...prev, [component]: partId }))
-    setNotes((prev) => without(prev, component))
-  }
-
-  const removePart = (component: ComponentType) => {
-    setBuild((prev) => without(prev, component))
-    setNotes((prev) => without(prev, component))
-  }
+  }, [dispatch])
 
   // Written to storage right away, not only from the effects: saving a draft
-  // clears it and then navigates away, which unmounts this provider before
-  // the effects for the cleared state may run
+  // clears it and then navigates away, which can unmount this provider before
+  // the effects for the cleared state run
   const clearBuild = () => {
     writeStorage(STORAGE_KEY, {})
     writeStorage(NOTES_KEY, {})
-    setBuild({})
-    setNotes({})
-  }
-
-  const loadRecommendation = (parts: RecommendedPart[]) => {
-    setBuild(Object.fromEntries(parts.map((part) => [part.component, part.partId])))
-    setNotes(Object.fromEntries(parts.map((part) => [part.component, part.reason])))
+    actions.clearBuild()
   }
 
   return (
-    <BuildContext
-      value={{
-        kind: 'draft',
-        build,
-        notes,
-        basePath: '/builder',
-        selectPart,
-        removePart,
-        clearBuild,
-        loadRecommendation,
-      }}
-    >
+    <BuildContext value={{ kind: 'draft', build, notes, basePath: '/builder', ...actions, clearBuild }}>
       <Outlet />
     </BuildContext>
   )

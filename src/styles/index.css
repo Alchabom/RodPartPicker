@@ -13,7 +13,7 @@
   line-gap-override: 0%;
 }
 
-/* Keep shadcn's dark: classes tied to a .dark class (unused), not the OS setting */
+/* shadcn's dark: variant follows a .dark class (the app has no dark theme), not the OS setting */
 @custom-variant dark (&:is(.dark *));
 
 :root {

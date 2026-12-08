@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@components/ui/dialog'
 import { ApiError } from '@/lib/api'
 import { publishedKeys } from '@/lib/publishedKeys'
 import { buildKeys } from '../api/builds'
 import { publishBuild, type PublishInput } from '../api/publish'
 import { useBuild } from '../hooks/useBuild'
 import { rackMessage } from '../utils/rackMessage'
+import { Input, Textarea } from '@components/ui/input'
 
-// Same limits as the API's PublishIn. Spreading counts code points, as Python's
-// len() does, so an emoji is one character.
+// The API's PublishIn limits, in characters once trimmed
+const TITLE_MIN = 3
 const TITLE_MAX = 80
 const WRITEUP_MAX = 4000
+// Counts code points, as Python's len() does, so an emoji is one character
 const charCount = (text: string) => [...text].length
-
-const INPUT_CLASS =
-  'w-full rounded-md border border-ink-3 bg-white px-3 py-2 text-base text-olive outline-none focus:border-belly focus:ring-2 focus:ring-belly/30'
 
 // FastAPI errors carry {"detail": "..."}; validation errors carry a list instead
 function apiMessage(error: unknown): string {
@@ -108,8 +107,10 @@ function PublishForm({
 
   const titleLength = charCount(title.trim())
   const writeupLength = charCount(writeup.trim())
-  const titleError = titleLength < 3 || titleLength > TITLE_MAX ? 'Use 3 to 80 characters' : null
-  const writeupError = writeupLength < 1 || writeupLength > WRITEUP_MAX ? 'Write 1 to 4,000 characters' : null
+  const titleError =
+    titleLength < TITLE_MIN || titleLength > TITLE_MAX ? `Use ${TITLE_MIN} to ${TITLE_MAX} characters` : null
+  const writeupError =
+    writeupLength < 1 || writeupLength > WRITEUP_MAX ? `Write 1 to ${WRITEUP_MAX.toLocaleString('en-US')} characters` : null
   // Field messages appear after the first submit, then follow the input live
   const showTitleError = checked && titleError !== null
   const showWriteupError = checked && writeupError !== null
@@ -170,7 +171,7 @@ function PublishForm({
         <label htmlFor="publish-title" className="text-sm font-semibold text-olive">
           Title
         </label>
-        <input
+        <Input
           id="publish-title"
           type="text"
           maxLength={TITLE_MAX}
@@ -178,7 +179,6 @@ function PublishForm({
           onChange={(e) => setTitle(e.target.value)}
           aria-invalid={showTitleError}
           aria-describedby={showTitleError ? 'publish-title-error' : undefined}
-          className={INPUT_CLASS}
         />
         {showTitleError && (
           <p id="publish-title-error" className="text-sm text-destructive">
@@ -191,14 +191,13 @@ function PublishForm({
         <label htmlFor="publish-writeup" className="text-sm font-semibold text-olive">
           Write-up
         </label>
-        <textarea
+        <Textarea
           id="publish-writeup"
           rows={8}
           value={writeup}
           onChange={(e) => setWriteup(e.target.value)}
           aria-invalid={showWriteupError}
           aria-describedby={showWriteupError ? 'publish-writeup-count publish-writeup-error' : 'publish-writeup-count'}
-          className={`${INPUT_CLASS} resize-y`}
         />
         <p id="publish-writeup-count" className="text-right text-sm tabular-nums text-muted-foreground">
           {`${charCount(writeup.trim())} / ${WRITEUP_MAX}`}

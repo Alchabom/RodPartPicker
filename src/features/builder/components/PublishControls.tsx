@@ -1,28 +1,18 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Button } from '@components/ui/button'
 import { ShareButton } from '@components/shop'
 import { ApiError } from '@/lib/api'
 import { publishedKeys } from '@/lib/publishedKeys'
 import { buildKeys } from '../api/builds'
-import { COMPONENTS } from '../api/components'
+import { COMPONENTS } from '../utils/components'
 import { getMyPublished, unpublishBuild, type PublishedRef } from '../api/publish'
 import type { Build } from '../types'
+import { ConfirmDestructiveDialog } from './ConfirmDestructiveDialog'
 import { PublishDialog } from './PublishDialog'
 
-// Post to the Rack, update there, or take off a saved build. BuildHeader renders this in saved mode only.
+// Post a saved build to the Rack, update it there, or take it off. Saved mode only.
 export function PublishControls({ id, name, build }: { id: number; name: string; build: Build }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   // What the last finished publish did; cleared when the next action starts
@@ -121,45 +111,21 @@ function UnpublishButton({
   const failed = mutation.isError && !(mutation.error instanceof ApiError && mutation.error.status === 404)
 
   return (
-    <AlertDialog
+    <ConfirmDestructiveDialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
         if (!next) mutation.reset()
       }}
-    >
-      <AlertDialogTrigger asChild>
-        <Button size="sm" variant="secondary">
-          Take off the Rack
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{`Take "${published.title}" off the Rack?`}</AlertDialogTitle>
-          <AlertDialogDescription>
-            It comes off the Community Rack. Your saved build stays in My builds, and you can post it again later.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {failed && (
-          <p role="alert" className="text-sm text-destructive">
-            Couldn't take it off the Rack, try again
-          </p>
-        )}
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={mutation.isPending}
-            onClick={(e) => {
-              e.preventDefault()
-              onStart()
-              mutation.mutate()
-            }}
-          >
-            Take off the Rack
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      action="Take off the Rack"
+      title={`Take "${published.title}" off the Rack?`}
+      description="It comes off the Community Rack. Your saved build stays in My builds, and you can post it again later."
+      error={failed ? "Couldn't take it off the Rack, try again" : null}
+      pending={mutation.isPending}
+      onConfirm={() => {
+        onStart()
+        mutation.mutate()
+      }}
+    />
   )
 }

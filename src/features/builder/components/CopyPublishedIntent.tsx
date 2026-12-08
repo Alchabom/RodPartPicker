@@ -11,22 +11,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+} from '@components/ui/alert-dialog'
+import { Alert, AlertAction, AlertDescription } from '@components/ui/alert'
+import { Button } from '@components/ui/button'
 import { ApiError } from '@/lib/api'
+import { getPublished, type PublishedBuild } from '@/lib/published'
 import { publishedKeys } from '@/lib/publishedKeys'
-import { getPublicBuildParts, type PublicBuildParts } from '../api/publish'
-import { COMPONENTS } from '../api/components'
+import { PART_KINDS } from '@/types/parts'
+import { parseId } from '@utils/parseId'
 import { useBuild } from '../hooks/useBuild'
-
-const POSITIVE_INT = /^[1-9]\d*$/
-
-function withoutCopy(params: URLSearchParams) {
-  const next = new URLSearchParams(params)
-  next.delete('copy')
-  return next
-}
+import { partId } from '../utils/partIds'
+import { withoutParam } from '../utils/searchParams'
 
 // Draft mode only: /builder?copy=<id> fills the local draft from a published build
 export function CopyPublishedIntent() {
@@ -39,40 +34,40 @@ export function CopyPublishedIntent() {
   // Survives StrictMode's effect re-run, so the parts are applied once
   const applied = useRef(false)
 
-  const valid = raw !== null && POSITIVE_INT.test(raw)
-  const id = valid ? Number(raw) : null
+  const id = parseId(raw)
   const isEmpty = Object.keys(build).length === 0
 
   // An invalid id never makes a request
   const { data, error } = useQuery({
     queryKey: publishedKeys.detail(id ?? 0),
-    queryFn: ({ signal }) => getPublicBuildParts(id!, signal),
+    queryFn: ({ signal }) => getPublished(id ?? 0, signal),
     enabled: id !== null,
   })
 
-  const apply = (published: PublicBuildParts) => {
+  const apply = (published: PublishedBuild) => {
     if (applied.current) return
     applied.current = true
     clearBuild()
-    for (const { type } of COMPONENTS) {
-      const part = published.parts[type]
-      if (part) selectPart(type, `${type}-${part.id}`)
+    for (const kind of PART_KINDS) {
+      const part = published.parts[kind]
+      if (part) selectPart(kind, partId(kind, part.id))
     }
     setHandled(true)
   }
 
   useEffect(() => {
-    if (raw !== null) setSearchParams(withoutCopy, { replace: true })
+    if (raw !== null) setSearchParams((params) => withoutParam(params, 'copy'), { replace: true })
   }, [raw, setSearchParams])
 
   // An empty draft is filled right away; otherwise the dialog below asks first
+  // (Runs after every render; the applied ref makes it fire once)
   useEffect(() => {
     if (data && isEmpty && !handled) apply(data)
   })
 
   if (raw === null) return null
 
-  const gone = !valid || (error instanceof ApiError && error.status === 404)
+  const gone = id === null || (error instanceof ApiError && error.status === 404)
   const failed = error !== null && !gone
   const asking = data !== undefined && !isEmpty && !handled
 

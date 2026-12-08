@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from '@components/ui/skeleton'
 import type { BuildCardVariant } from './BuildCard'
 
 /** Same box as BuildCard (image, title, byline, specs, price), so nothing jumps when cards arrive. */

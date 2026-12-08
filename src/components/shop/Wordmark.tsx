@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 import { DorsalFin } from './DorsalFin'
 
 /** The dorsal fin mark and the "RodPartPicker" name, linking home. */

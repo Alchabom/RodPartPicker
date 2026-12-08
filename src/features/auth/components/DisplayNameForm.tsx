@@ -3,9 +3,12 @@ import { Button } from '@components/ui/button'
 import { ApiError } from '@/lib/api'
 import { useAuth, type User } from '@hooks/auth'
 import { updateDisplayName } from '../api/auth'
+import { Input } from '@components/ui/input'
 
 // Same rule as the API's DisplayNameIn, checked here first to save a request
-const NAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/
+// Matches the API's DisplayNameIn
+const NAME_MAX = 30
+const NAME_PATTERN = new RegExp(`^[A-Za-z0-9_]{3,${NAME_MAX}}$`)
 
 type Props = {
   /** Pre-filled value; the form can't submit until the input differs from it. */
@@ -53,17 +56,16 @@ export function DisplayNameForm({ initialName = '', submitLabel, onSaved }: Prop
         <label htmlFor="display-name" className="text-sm font-semibold text-olive">
           Display name
         </label>
-        <input
+        <Input
           id="display-name"
           autoComplete="nickname"
-          maxLength={30}
+          maxLength={NAME_MAX}
           required
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
           aria-invalid={error !== null}
           aria-describedby={error ? 'display-name-hint display-name-error' : 'display-name-hint'}
-          className="w-full rounded-md border border-ink-3 bg-white px-3 py-2 text-base text-olive outline-none focus:border-belly focus:ring-2 focus:ring-belly/30"
         />
         <p id="display-name-hint" className="text-sm text-muted-foreground">
           3 to 30 letters, numbers or underscores, like TroutBum_42.

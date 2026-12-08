@@ -12,11 +12,9 @@ from app.schemas import CamelModel
 
 
 def _normalize_email(value: object) -> object:
-    """Strip and lowercase a string; return anything else unchanged.
+    """Strip and lowercase strings before EmailStr validates them.
 
-    Runs BEFORE EmailStr validates, so " Me@X.COM " becomes "me@x.com" first.
-    Leave non-strings alone: EmailStr will reject them with a proper 422,
-    while calling .strip() on them here would crash with a 500.
+    Non-strings pass through so EmailStr rejects them with a 422.
     """
     if isinstance(value, str):
         return value.strip().lower()
@@ -33,7 +31,7 @@ class CodeRequestIn(CamelModel):
 
 
 class UserOut(CamelModel):
-    """The signed-in user. Returned by /verify, /me and (later) /refresh."""
+    """The signed-in user. Returned by /verify, /refresh and /me."""
 
     id: int
     email: str
@@ -44,8 +42,8 @@ class VerifyIn(CamelModel):
     """Body of POST /verify."""
 
     email: NormalizedEmail
+    # A string, so leading zeros survive
     code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")]
-    # A str, never an int: "012345" as an int loses its leading zero.
 
 
 class DisplayNameIn(CamelModel):

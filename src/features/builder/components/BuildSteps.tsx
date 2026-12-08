@@ -1,10 +1,11 @@
-import { Link } from 'react-router'
-import { cn } from '@/lib/utils'
-import { COMPONENTS } from '../api/components'
+import { cn } from 'cn'
+import { COMPONENTS } from '../utils/components'
 import { useBuild } from '../hooks/useBuild'
 import { useBuildCheck } from '../hooks/useBuildCheck'
 import { useCatalog } from '../hooks/useCatalog'
-import type { ComponentType } from '../types'
+import type { PartKind } from '../types'
+import { isStepLocked } from '../utils/steps'
+import { StepLink } from './StepLink'
 
 type StepState = 'picked' | 'empty' | 'flagged'
 
@@ -17,9 +18,9 @@ const RING: Record<StepState, string> = {
 /**
  * The guided builder's progress: five guide rings on a line, rod to tippet.
  * A ring fills when its part is picked and turns red when the part no longer
- * fits. Every step but the rod waits for a rod, since everything is matched to it.
+ * fits.
  */
-export function BuildSteps({ current }: { current: ComponentType | 'summary' }) {
+export function BuildSteps({ current }: { current: PartKind | 'summary' }) {
   const { build, basePath } = useBuild()
   const { getPart } = useCatalog()
   const { flags } = useBuildCheck()
@@ -55,20 +56,15 @@ export function BuildSteps({ current }: { current: ComponentType | 'summary' }) 
               {i < COMPONENTS.length - 1 && (
                 <span aria-hidden="true" className="absolute top-[calc(0.25rem+6px)] left-1/2 h-0.5 w-full bg-belly" />
               )}
-              {type === 'rod' || hasRod ? (
-                <Link
-                  to={`${basePath}/${type}`}
-                  aria-current={isCurrent ? 'step' : undefined}
-                  className={cn(itemClass, 'hover:bg-stone-raised focus-visible:outline-2 focus-visible:outline-ring')}
-                >
-                  {inner}
-                </Link>
-              ) : (
-                <span aria-disabled="true" className={cn(itemClass, 'opacity-50')}>
-                  {inner}
-                  <span className="sr-only"> (pick a rod first)</span>
-                </span>
-              )}
+              <StepLink
+                to={`${basePath}/${type}`}
+                locked={isStepLocked(type, hasRod)}
+                current={isCurrent}
+                className={cn(itemClass, 'hover:bg-stone-raised focus-visible:outline-2 focus-visible:outline-ring')}
+                lockedClassName={cn(itemClass, 'opacity-50')}
+              >
+                {inner}
+              </StepLink>
             </li>
           )
         })}

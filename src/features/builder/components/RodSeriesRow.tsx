@@ -1,7 +1,6 @@
 import { useId } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { PartImage } from '@components/shop'
-import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -9,11 +8,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
-import { cn } from '@/lib/utils'
+} from '@components/ui/table'
+import { cn } from 'cn'
 import { formatPrice } from '@utils/formatPrice'
 import { formatSeriesSummary, type RodSeries } from '../api/rodSeries'
-import { WATER_LABELS, capitalize, formatLength } from '../utils/format'
+import { NONE, WATER_LABELS, capitalize, formatLength } from '../utils/format'
+import { partId } from '../utils/partIds'
+import { ChooseButton } from './ChooseButton'
 
 interface RodSeriesRowProps {
   series: RodSeries
@@ -90,33 +91,23 @@ export function RodSeriesRow({ series, open, onToggle, selectedPartId, onAdd }: 
               </TableHeader>
               <TableBody>
                 {series.sizes.map((size) => {
-                  const partId = `rod-${size.id}`
-                  const selected = partId === selectedPartId
+                  const sizeId = partId('rod', size.id)
+                  const selected = sizeId === selectedPartId
                   return (
                     <TableRow key={size.id} className={cn(selected && 'bg-primary/5')}>
                       <TableCell className="font-medium">{size.sizeCode}</TableCell>
                       <TableCell>{formatLength(size.lengthIn)}</TableCell>
                       <TableCell>{size.lineWeight} wt</TableCell>
                       <TableCell>{capitalize(size.action?.replace('_', '-') ?? null)}</TableCell>
-                      <TableCell>{size.pieces ?? '—'}</TableCell>
+                      <TableCell>{size.pieces ?? NONE}</TableCell>
                       <TableCell>{WATER_LABELS[size.water]}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatPrice(size.price)}</TableCell>
                       <TableCell className="text-right">
-                        {selected ? (
-                          // aria-disabled, not disabled, so keyboard focus stays here after choosing
-                          <Button size="sm" variant="secondary" aria-disabled="true" className="cursor-default opacity-70">
-                            <Check data-icon="inline-start" /> Selected
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            aria-label={`Choose ${label} ${size.sizeCode ?? `${formatLength(size.lengthIn)} ${size.lineWeight} wt`}`}
-                            onClick={() => onAdd(partId)}
-                          >
-                            Choose
-                          </Button>
-                        )}
+                        <ChooseButton
+                          selected={selected}
+                          name={`${label} ${size.sizeCode ?? `${formatLength(size.lengthIn)} ${size.lineWeight} wt`}`}
+                          onChoose={() => onAdd(sizeId)}
+                        />
                       </TableCell>
                     </TableRow>
                   )

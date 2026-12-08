@@ -1,12 +1,10 @@
 import { Link, useLocation } from 'react-router'
 import { formatApiDate } from '@utils/formatApiDate'
 import type { PublishedSummary } from '@/lib/published'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 import { PartImage } from './PartImage'
 import { PriceTag } from './PriceTag'
 import { SpecLine } from './SpecLine'
-
-const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }
 
 export type BuildCardVariant = 'default' | 'compact'
 
@@ -34,12 +32,13 @@ export function BuildCard({ build, variant = 'default' }: { build: PublishedSumm
         {build.title}
       </span>
       <span className="text-sm text-ink-2">
-        by {build.author} · {formatApiDate(build.publishedAt, DATE_OPTIONS)}
+        by {build.author} · {formatApiDate(build.publishedAt)}
       </span>
       <div className={compact ? 'mt-1' : 'mt-2'}>
         <SpecLine specs={specs} />
       </div>
       <PriceTag price={build.totalPrice} className="font-medium text-ink" />
+      {/* Reserved for upvotes */}
       <div data-slot="votes" />
     </>
   )

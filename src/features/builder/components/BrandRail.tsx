@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { cn } from '@/lib/utils'
-import type { Brand } from '../types'
+import { cn } from 'cn'
+import { ALL_BRANDS, type Brand } from '../types'
 
 /**
  * A step's brand filter, kept in ?brand=: a list down the left column on large
@@ -12,14 +12,14 @@ export function BrandRail({ brands, current }: { brands: Brand[]; current: strin
   const navigate = useNavigate()
   if (brands.length < 2) return null
 
-  const to = (id: string | null) => {
+  const to = (id: string) => {
     const next = new URLSearchParams(searchParams)
-    if (id) next.set('brand', id)
+    if (id !== ALL_BRANDS) next.set('brand', id)
     else next.delete('brand')
     const search = next.toString()
     return `${pathname}${search ? `?${search}` : ''}`
   }
-  const options = [{ id: null, name: 'All brands' }, ...brands]
+  const options = [{ id: ALL_BRANDS, name: 'All brands' }, ...brands]
 
   return (
     <>
@@ -27,9 +27,9 @@ export function BrandRail({ brands, current }: { brands: Brand[]; current: strin
         <p className="mb-1 px-2 text-sm text-ink-2">Brand</p>
         <ul className="flex flex-col gap-0.5">
           {options.map(({ id, name }) => {
-            const active = (id ?? 'all') === current
+            const active = id === current
             return (
-              <li key={id ?? 'all'}>
+              <li key={id}>
                 <Link
                   to={to(id)}
                   replace
@@ -51,11 +51,11 @@ export function BrandRail({ brands, current }: { brands: Brand[]; current: strin
         Brand
         <select
           value={current}
-          onChange={(event) => navigate(to(event.target.value === 'all' ? null : event.target.value), { replace: true })}
+          onChange={(event) => navigate(to(event.target.value), { replace: true })}
           className="rounded-md border border-hairline bg-stone-card px-2 py-1.5 text-ink focus-visible:outline-2 focus-visible:outline-ring"
         >
           {options.map(({ id, name }) => (
-            <option key={id ?? 'all'} value={id ?? 'all'}>
+            <option key={id} value={id}>
               {name}
             </option>
           ))}

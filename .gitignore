@@ -1,8 +1,11 @@
-node_modules/
-dist/
-.env
-.env*.local
+node_modules
+dist
+dist-ssr
+*.local
 .DS_Store
+
+# pnpm is the package manager; never commit an npm lockfile
+package-lock.json
 
 # Logs
 logs
@@ -13,16 +16,10 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
@@ -35,9 +32,8 @@ dist-ssr
 # Brainstorm mockups, verification captures and SDD ledgers (local only)
 .superpowers/
 
-# Production secrets and the Aiven CA certificate (never commit)
-.env.production
-*.pem
-.vercel
+# Secrets: every env file except the template, and the Aiven CA certificate
 .env*
 !.env.example
+*.pem
+.vercel

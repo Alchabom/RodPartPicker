@@ -11,6 +11,7 @@ from app.schemas import CamelModel
 Water = Literal["fresh", "salt", "both"]
 Material = Literal["nylon", "fluorocarbon"]
 TippetMaterial = Literal["nylon", "fluorocarbon", "wire"]
+RodAction = Literal["slow", "medium", "medium_fast", "fast"]
 PurchaseUrl = Annotated[str | None, AfterValidator(safe_purchase_url)]
 ImageUrl = Annotated[
     str | None, Field(validation_alias="image_path"), AfterValidator(image_url_for)
@@ -41,7 +42,7 @@ class RodOut(PartOut):
     ]
     series_id: int
     size_code: str | None
-    action: Literal["slow", "medium", "medium_fast", "fast"] | None
+    action: RodAction | None
     line_weight: int
     length_in: int
     pieces: int | None

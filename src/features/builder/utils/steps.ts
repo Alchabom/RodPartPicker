@@ -1,22 +1,19 @@
-import { COMPONENTS, getComponentInfo } from '../api/components'
-import type { Build, ComponentType } from '../types'
-
-/** The guided builder's steps, in rig order: the build list's order. */
-export const STEP_ORDER: ComponentType[] = COMPONENTS.map((c) => c.type)
+import { PART_KINDS } from '@/types/parts'
+import { COMPONENT_INFO } from './components'
+import type { Build, PartKind } from '../types'
 
 /**
- * Where Choose goes: the first empty step after `from`, then around to any
- * empty step before it (one the user skipped), or the summary when all five
- * are picked. Pass the build including the part just chosen.
+ * The step after `from` that still needs a part: the first empty one after it,
+ * wrapping around to any skipped earlier, or the summary when all five are picked.
  */
-export function nextStep(build: Build, from: ComponentType): ComponentType | 'summary' {
-  const at = STEP_ORDER.indexOf(from)
-  const rest = [...STEP_ORDER.slice(at + 1), ...STEP_ORDER.slice(0, at + 1)]
+export function nextStep(build: Build, from: PartKind): PartKind | 'summary' {
+  const at = PART_KINDS.indexOf(from)
+  const rest = [...PART_KINDS.slice(at + 1), ...PART_KINDS.slice(0, at + 1)]
   return rest.find((type) => !build[type]) ?? 'summary'
 }
 
 export interface NextAction {
-  target: ComponentType | 'summary'
+  target: PartKind | 'summary'
   label: string
 }
 
@@ -28,22 +25,17 @@ export interface NextAction {
  */
 export function nextAction(
   build: Build,
-  from: ComponentType,
+  from: PartKind,
   getPart: (id: string | undefined) => unknown,
 ): NextAction | null {
   const live: Build = Object.fromEntries(Object.entries(build).filter(([, id]) => getPart(id)))
   if (!live[from]) return null
   const target = nextStep(live, from)
   if (target === 'summary') return { target, label: 'Review rig' }
-  return { target, label: `Next: ${getComponentInfo(target)!.label.toLowerCase()}` }
+  return { target, label: `Next: ${COMPONENT_INFO[target].label.toLowerCase()}` }
 }
 
-/** Where Skip goes: the next step in order, or the summary after the tippet. */
-export function stepAfter(type: ComponentType): ComponentType | 'summary' {
-  return STEP_ORDER[STEP_ORDER.indexOf(type) + 1] ?? 'summary'
-}
-
-export function previousStep(type: ComponentType): ComponentType | undefined {
-  const at = STEP_ORDER.indexOf(type)
-  return at > 0 ? STEP_ORDER[at - 1] : undefined
+/** Every step but the rod waits for a rod, since everything is matched to it. */
+export function isStepLocked(type: PartKind, hasRod: boolean): boolean {
+  return type !== 'rod' && !hasRod
 }

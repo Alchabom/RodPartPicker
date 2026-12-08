@@ -1,20 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Loading, PageHeader, ShareButton } from '@components/shop'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorRetry, Loading, PageHeader, ShareButton } from '@components/shop'
+import { Button } from '@components/ui/button'
+import { Skeleton } from '@components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -22,12 +11,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
+} from '@components/ui/table'
 import { buildKeys, deleteBuild, listBuilds, toBuild, type SavedBuild } from '../api/builds'
-import { COMPONENTS } from '../api/components'
+import { COMPONENTS } from '../utils/components'
 import { useCatalog } from '../hooks/useCatalog'
 import { formatApiDate } from '@utils/formatApiDate'
 import { formatPrice } from '@utils/formatPrice'
+import { rigTotal } from '../utils/format'
+import { ConfirmDestructiveDialog } from './ConfirmDestructiveDialog'
 
 const formatEdited = (updatedAt: string) =>
   formatApiDate(updatedAt, { dateStyle: 'medium', timeStyle: 'short' })
@@ -45,47 +36,23 @@ function DeleteBuildButton({ id, name, publishedId }: { id: number; name: string
   })
 
   return (
-    <AlertDialog
+    <ConfirmDestructiveDialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
         if (!next) mutation.reset()
       }}
-    >
-      <AlertDialogTrigger asChild>
-        <Button variant="secondary" size="sm">
-          Delete
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{`Delete "${name}"?`}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {publishedId !== null
-              ? "This build is on the Community Rack. Deleting it leaves the Rack copy up, and you won't be able to take it down. Take it off the Rack first. This can't be undone."
-              : "This can't be undone."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {mutation.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            Couldn't delete, try again
-          </p>
-        )}
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={mutation.isPending}
-            onClick={(e) => {
-              e.preventDefault()
-              mutation.mutate()
-            }}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      action="Delete"
+      title={`Delete "${name}"?`}
+      description={
+        publishedId !== null
+          ? "This build is on the Community Rack. Deleting it leaves the Rack copy up, and you won't be able to take it down. Take it off the Rack first. This can't be undone."
+          : "This can't be undone."
+      }
+      error={mutation.isError ? "Couldn't delete, try again" : null}
+      pending={mutation.isPending}
+      onConfirm={() => mutation.mutate()}
+    />
   )
 }
 
@@ -121,20 +88,14 @@ export function MyBuildsPage() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-        <p className="text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
-        <Button className="mt-6" onClick={() => refetch()}>
-          Try again
-        </Button>
-      </div>
+      <ErrorRetry error={error} onRetry={() => refetch()} />
     )
   }
 
   const rows = data.map((saved: SavedBuild) => {
     const build = toBuild(saved)
-    const parts = COMPONENTS.map((c) => getPart(build[c.type])).filter((p) => p !== undefined)
-    const total = parts.reduce((sum, p) => sum + (p.price ?? 0), 0)
-    return { saved, count: parts.length, total }
+    const count = COMPONENTS.filter((c) => getPart(build[c.type])).length
+    return { saved, count, total: rigTotal(build, getPart) }
   })
 
   return (

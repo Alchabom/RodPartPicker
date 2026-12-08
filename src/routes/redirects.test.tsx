@@ -27,10 +27,9 @@ function renderAt(path: string, guarded = false) {
         <Route path="builder/saved" element={<RedirectToMyBuilds />} />
         <Route path="rack" element={<Probe />} />
         <Route path="rack/:id" element={<Probe />} />
-        <Route
-          path="my-builds"
-          element={guarded ? <RequireAuth><Probe /></RequireAuth> : <Probe />}
-        />
+        <Route element={guarded ? <RequireAuth /> : undefined}>
+          <Route path="my-builds" element={<Probe />} />
+        </Route>
         <Route path="login" element={<Probe />} />
       </Routes>
     </MemoryRouter>,

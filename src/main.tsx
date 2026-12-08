@@ -5,10 +5,13 @@ import { BrowserRouter } from 'react-router'
 import '@styles/index.css'
 import { AuthProvider } from '@hooks/auth'
 import { queryClient } from '@/lib/queryClient'
-import { AppRoutes } from './routes/AppRoutes.tsx'
-import { ScrollManager } from './routes/ScrollManager.tsx'
+import { AppRoutes } from '@/routes/AppRoutes'
+import { ScrollManager } from '@/routes/ScrollManager'
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')
+if (!root) throw new Error('index.html is missing #root')
+
+createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

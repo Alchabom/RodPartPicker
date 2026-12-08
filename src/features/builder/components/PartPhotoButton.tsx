@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { PartImage } from '@components/shop'
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@components/ui/dialog'
 
 interface PartPhotoButtonProps {
   src: string | null

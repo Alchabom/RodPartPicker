@@ -16,15 +16,20 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* Path Aliases */
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    /* Path aliases: keep in sync with resolve.alias in vite.config.ts */
     "paths": {
       "@/*": ["./src/*"],
       "@components/*": ["./src/components/*"],
       "@features/*": ["./src/features/*"],
       "@hooks/*": ["./src/hooks/*"],
       "@styles/*": ["./src/styles/*"],
-      "@utils/*": ["./src/utils/*"],
-      "@types/*": ["./src/types/*"]
+      "@utils/*": ["./src/utils/*"]
     }
   },
   "include": ["src"]
